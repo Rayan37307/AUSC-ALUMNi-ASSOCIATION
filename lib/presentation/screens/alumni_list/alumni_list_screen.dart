@@ -68,7 +68,7 @@ class _AlumniListScreenState extends State<AlumniListScreen> {
                         title: 'Alumni',
                         trailing: CircleActionButton(
                           icon: Icons.person_add_alt_1_outlined,
-                          tooltip: 'Join the network',
+                          tooltip: 'Add your profile',
                           onTap: () => context.push('/add-alumni'),
                         ),
                       ),
@@ -194,7 +194,7 @@ class _AlumniListScreenState extends State<AlumniListScreen> {
             icon: Icons.groups_2_outlined,
             title: 'No members yet',
             message: 'Be the first to add your profile to the directory.',
-            actionLabel: 'Join the Network',
+            actionLabel: 'Add Your Profile',
             onAction: () => context.push('/add-alumni'),
           ),
         ),
@@ -219,11 +219,7 @@ class _AlumniListScreenState extends State<AlumniListScreen> {
         sliver: SliverList.separated(
           itemCount: visible.length,
           separatorBuilder: (_, _) => const SizedBox(height: 12),
-          itemBuilder: (context, index) =>
-              _AlumniCard(alumni: visible[index])
-                  .animate()
-                  .fadeIn(delay: (30 * (index % 12)).ms, duration: 300.ms)
-                  .slideY(begin: 0.08, curve: Curves.easeOutCubic),
+          itemBuilder: (context, index) => _AlumniCard(alumni: visible[index]),
         ),
       ),
     ];
@@ -301,7 +297,13 @@ class _AlumniCard extends StatelessWidget {
         children: [
           Hero(
             tag: 'avatar_${alumni.id}',
-            child: AnimatedAvatar(name: alumni.name, size: 60, showRing: false),
+            child: AnimatedAvatar(
+              name: alumni.name,
+              photoUrl: alumni.photoUrl,
+              size: 60,
+              showRing: false,
+              animate: false,
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(

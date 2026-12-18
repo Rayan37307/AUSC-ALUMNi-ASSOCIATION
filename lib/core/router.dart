@@ -163,6 +163,18 @@ GoRouter createRouter(AuthProvider auth) => GoRouter(
       },
     ),
     GoRoute(
+      path: '/alumni/:id/edit',
+      name: 'editAlumni',
+      parentNavigatorKey: _rootNavigatorKey,
+      pageBuilder: (context, state) {
+        final id = state.pathParameters['id']!;
+        return AppPageTransitions.slideUpTransition(
+          child: EditAlumniScreen(alumniId: id),
+          state: state,
+        );
+      },
+    ),
+    GoRoute(
       path: '/add-alumni',
       name: 'addAlumni',
       parentNavigatorKey: _rootNavigatorKey,

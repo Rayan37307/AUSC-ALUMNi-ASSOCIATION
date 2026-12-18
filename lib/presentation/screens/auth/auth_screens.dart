@@ -74,9 +74,9 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return _AuthLayout(
-      eyebrow: 'Welcome Back',
+      eyebrow: 'Welcome back',
       title: 'Sign In',
-      subtitle: 'Use the mobile number you registered with.',
+      subtitle: 'Enter your mobile number and password.',
       form: Form(
         key: _formKey,
         child: Column(
@@ -104,8 +104,8 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
       footer: _SwitchPrompt(
-        question: 'New to the association?',
-        action: 'Create an account',
+        question: 'New here?',
+        action: 'Sign up',
         onTap: () => context.pushReplacement(
           Uri(
             path: '/signup',
@@ -163,7 +163,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Account created — welcome aboard!')),
+        const SnackBar(content: Text('Account created. You are signed in.')),
       );
       _finish(context, widget.from);
     } on AuthFailure catch (e) {
@@ -176,9 +176,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     return _AuthLayout(
-      eyebrow: 'Join the Network',
-      title: 'Create Account',
-      subtitle: 'Sign up with your mobile number to add your profile.',
+      eyebrow: 'Welcome',
+      title: 'Sign Up',
+      subtitle: 'Enter your name, mobile number and a new password.',
       form: Form(
         key: _formKey,
         child: Column(
@@ -223,7 +223,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
             if (_error != null) _ErrorNote(message: _error!),
             const SizedBox(height: 24),
             InkPillButton(
-              label: 'Create Account',
+              label: 'Sign Up',
               expand: true,
               loading: _loading,
               onPressed: _submit,

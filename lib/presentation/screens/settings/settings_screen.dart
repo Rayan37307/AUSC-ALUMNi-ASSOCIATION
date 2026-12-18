@@ -14,7 +14,7 @@ import '../../providers/auth_provider.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.0.1';
 
   Future<void> _refreshDirectory(BuildContext context) async {
     final provider = context.read<AlumniListProvider>();
@@ -98,7 +98,7 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       _Tile(
                         icon: Icons.how_to_reg_outlined,
-                        title: 'Create an account',
+                        title: 'Sign up',
                         subtitle: 'Needed to add your profile',
                         onTap: () => context.push('/signup'),
                       ),
@@ -109,7 +109,7 @@ class SettingsScreen extends StatelessWidget {
               tiles: [
                 _Tile(
                   icon: Icons.person_add_alt_outlined,
-                  title: 'Join the network',
+                  title: 'Add your profile',
                   subtitle: 'Add your profile to the directory',
                   onTap: () => context.push('/add-alumni'),
                 ),
@@ -141,8 +141,8 @@ class SettingsScreen extends StatelessWidget {
                   title: 'Share the app',
                   subtitle: 'Invite your batchmates',
                   onTap: () => Share.share(
-                    'Join the ${SchoolContent.associationName} and reconnect '
-                    'with your batchmates from ${SchoolContent.schoolName}.',
+                    'Use the ${SchoolContent.associationName} app to stay in '
+                    'touch with batchmates from ${SchoolContent.schoolName}.',
                   ),
                 ),
                 const _Tile(
@@ -188,7 +188,7 @@ class _MembershipCard extends StatelessWidget {
               Row(
                 children: [
                   TagChip(
-                    label: name == null ? 'Member Network' : 'Signed In',
+                    label: name == null ? 'Not Signed In' : 'Signed In',
                     onDark: true,
                   ),
                   const Spacer(),

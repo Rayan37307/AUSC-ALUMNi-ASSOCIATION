@@ -40,22 +40,28 @@ class LocalCacheSource {
     final jsonString = _prefs.getString(AppConstants.alumniCacheKey);
     if (jsonString == null) return null;
 
-    final jsonData = jsonDecode(jsonString) as Map<String, dynamic>;
-    final timestamp = jsonData['timestamp'] as int;
-    final data = jsonData['data'];
+    try {
+      final jsonData = jsonDecode(jsonString) as Map<String, dynamic>;
+      final timestamp = jsonData['timestamp'] as int;
+      final data = jsonData['data'];
 
-    final cacheData = CacheData<List<dynamic>>(
-      data: data as List<dynamic>,
-      timestamp: timestamp,
-    );
+      final cacheData = CacheData<List<dynamic>>(
+        data: data as List<dynamic>,
+        timestamp: timestamp,
+      );
 
-    if (!cacheData.isValid) {
-      // Cache expired, remove it
+      if (!cacheData.isValid) {
+        // Cache expired, remove it
+        _prefs.remove(AppConstants.alumniCacheKey);
+        return null;
+      }
+
+      return cacheData.data;
+    } catch (_) {
+      // Corrupt or outdated cache data must not crash the list.
       _prefs.remove(AppConstants.alumniCacheKey);
       return null;
     }
-
-    return cacheData.data;
   }
 
   /// Cache alumni list

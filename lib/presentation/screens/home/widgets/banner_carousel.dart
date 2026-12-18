@@ -24,12 +24,29 @@ class _BannerCarouselState extends State<BannerCarousel> with WidgetsBindingObse
   final PageController _controller = PageController();
   Timer? _timer;
   int _page = 0;
+  bool _visible = true;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _startTimer();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // TickerMode is off while this tab is hidden behind another tab, so the
+    // carousel does not animate off-screen and waste frames.
+    final visible = TickerMode.of(context);
+    if (visible != _visible) {
+      _visible = visible;
+      if (visible) {
+        _startTimer();
+      } else {
+        _timer?.cancel();
+      }
+    }
   }
 
   @override
@@ -42,16 +59,16 @@ class _BannerCarouselState extends State<BannerCarousel> with WidgetsBindingObse
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) {
-      _timer?.cancel();
-    } else if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.resumed) {
       _startTimer();
+    } else {
+      _timer?.cancel();
     }
   }
 
   void _startTimer() {
     _timer?.cancel();
-    if (widget.slides.length < 2) return;
+    if (!_visible || widget.slides.length < 2) return;
     _timer = Timer.periodic(widget.interval, (_) {
       if (!_controller.hasClients) return;
       final next = (_page + 1) % widget.slides.length;

@@ -15,6 +15,11 @@ CREATE TABLE IF NOT EXISTS alumni (
   currently_doing TEXT DEFAULT '',
   batch_year TEXT NOT NULL,
   position TEXT DEFAULT '',
+  photo_url TEXT DEFAULT '',
+  perm_village TEXT DEFAULT '',
+  perm_union TEXT DEFAULT '',
+  perm_upazila TEXT DEFAULT '',
+  perm_district TEXT DEFAULT '',
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -24,6 +29,11 @@ CREATE TABLE IF NOT EXISTS alumni (
 ALTER TABLE alumni ADD COLUMN IF NOT EXISTS current_address TEXT DEFAULT '';
 ALTER TABLE alumni ADD COLUMN IF NOT EXISTS permanent_address TEXT DEFAULT '';
 ALTER TABLE alumni ADD COLUMN IF NOT EXISTS blood_group TEXT DEFAULT '';  -- NEW: Blood group column
+ALTER TABLE alumni ADD COLUMN IF NOT EXISTS photo_url TEXT DEFAULT '';  -- NEW: profile photo URL
+ALTER TABLE alumni ADD COLUMN IF NOT EXISTS perm_village TEXT DEFAULT '';  -- NEW: structured address parts
+ALTER TABLE alumni ADD COLUMN IF NOT EXISTS perm_union TEXT DEFAULT '';
+ALTER TABLE alumni ADD COLUMN IF NOT EXISTS perm_upazila TEXT DEFAULT '';
+ALTER TABLE alumni ADD COLUMN IF NOT EXISTS perm_district TEXT DEFAULT '';
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.columns
@@ -142,6 +152,44 @@ CREATE POLICY "Admins can delete gallery files" ON storage.objects
 
 -- Create index for sorting
 CREATE INDEX IF NOT EXISTS idx_photos_created_at ON photos(created_at DESC);
+
+-- Storage bucket for alumni profile photos. Public so avatars load without
+-- signed URLs; each member can write only inside their own user-id folder.
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('avatars', 'avatars', true)
+ON CONFLICT (id) DO UPDATE SET public = true;
+
+DROP POLICY IF EXISTS "Anyone can read avatar files" ON storage.objects;
+CREATE POLICY "Anyone can read avatar files" ON storage.objects
+  FOR SELECT USING (bucket_id = 'avatars');
+
+DROP POLICY IF EXISTS "Members can upload own avatar" ON storage.objects;
+CREATE POLICY "Members can upload own avatar" ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'avatars'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS "Members can update own avatar" ON storage.objects;
+CREATE POLICY "Members can update own avatar" ON storage.objects
+  FOR UPDATE TO authenticated
+  USING (
+    bucket_id = 'avatars'
+    AND ((storage.foldername(name))[1] = auth.uid()::text OR public.is_admin())
+  )
+  WITH CHECK (
+    bucket_id = 'avatars'
+    AND ((storage.foldername(name))[1] = auth.uid()::text OR public.is_admin())
+  );
+
+DROP POLICY IF EXISTS "Members can delete own avatar" ON storage.objects;
+CREATE POLICY "Members can delete own avatar" ON storage.objects
+  FOR DELETE TO authenticated
+  USING (
+    bucket_id = 'avatars'
+    AND ((storage.foldername(name))[1] = auth.uid()::text OR public.is_admin())
+  );
 
 -- ============================================================================
 -- GRANT ADMIN RIGHTS

@@ -79,7 +79,10 @@ class AuthProvider with ChangeNotifier {
       }
     } catch (e) {
       debugPrint('Admin check failed (is the admins table created?): $e');
-      _isAdmin = false;
+      if (_isAdmin != false) {
+        _isAdmin = false;
+        notifyListeners();
+      }
     }
   }
 

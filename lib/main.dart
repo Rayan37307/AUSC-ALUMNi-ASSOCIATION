@@ -20,8 +20,13 @@ import 'presentation/providers/teachers_provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Load environment variables
-  await dotenv.load(fileName: '.env');
+  // Load environment variables. A missing .env must not crash the app;
+  // the configuration error is shown on the Connection Error screen instead.
+  try {
+    await dotenv.load(fileName: '.env', isOptional: true);
+  } catch (e) {
+    debugPrint('Could not load .env: $e');
+  }
 
   // Initialize Supabase
   await _initializeSupabase();
@@ -45,9 +50,12 @@ bool _supabaseInitialized = false;
 
 Future<void> _initializeSupabase() async {
   final url = dotenv.env['SUPABASE_URL'] ?? '';
-  final anonKey = dotenv.env['SUPABASE_ANON_KEY'] ?? '';
+  final key =
+      dotenv.env['SUPABASE_ANON_KEY'] ??
+      dotenv.env['SUPABASE_PUBLISHABLE_KEY'] ??
+      '';
 
-  if (url.isEmpty || anonKey.isEmpty) {
+  if (url.isEmpty || key.isEmpty) {
     debugPrint('Supabase configuration missing: SUPABASE_URL or SUPABASE_ANON_KEY not set in .env');
     return;
   }
@@ -55,7 +63,7 @@ Future<void> _initializeSupabase() async {
   try {
     await Supabase.initialize(
       url: url,
-      anonKey: anonKey,
+      publishableKey: key,
     );
     _supabaseInitialized = true;
   } catch (e) {

@@ -4,20 +4,28 @@ import '../theme/app_colors.dart';
 
 class AnimatedAvatar extends StatelessWidget {
   final String name;
+  /// Optional profile photo URL. When set, the photo replaces the initials.
+  final String? photoUrl;
   final double size;
   final double? ringWidth;
   final List<Color>? ringColors;
   final bool showRing;
   final VoidCallback? onTap;
 
+  /// Set to false inside long scrolling lists so items do not replay the
+  /// entrance animation each time they scroll into view.
+  final bool animate;
+
   const AnimatedAvatar({
     super.key,
     required this.name,
+    this.photoUrl,
     this.size = 80,
     this.ringWidth,
     this.ringColors,
     this.showRing = true,
     this.onTap,
+    this.animate = true,
   });
 
   String get _initials {
@@ -35,6 +43,35 @@ class AnimatedAvatar extends StatelessWidget {
     if (trimmed.isEmpty) return AppColors.avatarColors[0];
     final index = trimmed.codeUnitAt(0) % AppColors.avatarColors.length;
     return AppColors.avatarColors[index];
+  }
+
+  Widget _initialsView() {
+    return Center(
+      child: Text(
+        _initials,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: size * 0.35,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 1,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFace() {
+    final url = photoUrl;
+    if (url == null || url.isEmpty) return _initialsView();
+    return ClipOval(
+      child: Image.network(
+        url,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+        errorBuilder: (_, _, _) => _initialsView(),
+      ),
+    );
   }
 
   @override
@@ -60,17 +97,7 @@ class AnimatedAvatar extends StatelessWidget {
           ),
         ],
       ),
-      child: Center(
-        child: Text(
-          _initials,
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: size * 0.35,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1,
-          ),
-        ),
-      ),
+      child: _buildFace(),
     );
 
     if (showRing) {
@@ -101,6 +128,8 @@ class AnimatedAvatar extends StatelessWidget {
       avatar = GestureDetector(onTap: onTap, child: avatar);
     }
 
+    if (!animate) return avatar;
+
     return avatar
         .animate()
         .fadeIn(duration: 400.ms)
@@ -114,6 +143,7 @@ class AnimatedAvatar extends StatelessWidget {
 
 class GradientRingAvatar extends StatelessWidget {
   final String name;
+  final String? photoUrl;
   final double size;
   final double ringThickness;
   final List<Color>? gradientColors;
@@ -121,6 +151,7 @@ class GradientRingAvatar extends StatelessWidget {
   const GradientRingAvatar({
     super.key,
     required this.name,
+    this.photoUrl,
     this.size = 80,
     this.ringThickness = 4,
     this.gradientColors,
@@ -176,17 +207,34 @@ class GradientRingAvatar extends StatelessWidget {
               end: Alignment.bottomRight,
             ),
           ),
-          child: Center(
-            child: Text(
-              _initials,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: size * 0.35,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
+          child: _buildFace(),
         ),
+      ),
+    );
+  }
+
+  Widget _initialsView() {
+    return Center(
+      child: Text(
+        _initials,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: size * 0.35,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFace() {
+    final url = photoUrl;
+    if (url == null || url.isEmpty) return _initialsView();
+    return ClipOval(
+      child: Image.network(
+        url,
+        fit: BoxFit.cover,
+        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+        errorBuilder: (_, _, _) => _initialsView(),
       ),
     );
   }

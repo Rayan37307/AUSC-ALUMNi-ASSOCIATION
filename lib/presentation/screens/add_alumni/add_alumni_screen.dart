@@ -1,43 +1,107 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/phone.dart';
+import '../../../core/widgets/animated_avatar.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/year_selector.dart';
 import '../../../data/models/alumni.dart';
+import '../../../data/sources/remote/avatar_storage.dart';
+import '../../providers/alumni_detail_provider.dart';
 import '../../providers/alumni_list_provider.dart';
 import '../../providers/auth_provider.dart';
 
 class AddAlumniScreen extends StatefulWidget {
-  const AddAlumniScreen({super.key});
+  /// When set, the form edits this record instead of adding a new one.
+  final Alumni? existing;
+
+  const AddAlumniScreen({super.key, this.existing});
 
   @override
   State<AddAlumniScreen> createState() => _AddAlumniScreenState();
 }
 
 class _AddAlumniScreenState extends State<AddAlumniScreen> {
+  static const List<String> _bloodGroups = [
+    'A+',
+    'A-',
+    'B+',
+    'B-',
+    'AB+',
+    'AB-',
+    'O+',
+    'O-',
+  ];
+
+  // Profile photos are shrunk on the device before upload. 512 px is sharp
+  // even on large phone screens, and quality 75 keeps each file small.
+  static const double _photoMaxSide = 512;
+  static const int _photoQuality = 75;
+
   final _formKey = GlobalKey<FormState>();
   final _scrollController = ScrollController();
+  final _picker = ImagePicker();
 
   String _name = '';
   String _phone = '';
   String _currentAddress = '';
-  String _permanentAddress = '';
+  String _permVillage = '';
+  String _permUnion = '';
+  String _permUpazila = '';
+  String _permDistrict = '';
   String _position = '';
   String _currentlyDoing = '';
   String _batchYear = DateTime.now().year.toString();
   String? _bloodGroup;
-  bool _bloodGroupConsent = false;
+  bool _bloodGroupError = false;
+
+  Uint8List? _pickedBytes;
+  String _photoExtension = 'jpg';
+  bool _removePhoto = false;
 
   bool _isLoading = false;
+  bool _isPickingPhoto = false;
+
+  bool get _isEditing => widget.existing != null;
+
+  bool get _hasPhoto =>
+      _pickedBytes != null ||
+      (!_removePhoto &&
+          widget.existing?.photoUrl != null &&
+          widget.existing!.photoUrl!.isNotEmpty);
 
   @override
   void initState() {
     super.initState();
+    final existing = widget.existing;
+    if (existing != null) {
+      _name = existing.name;
+      _phone = existing.phone;
+      _currentAddress = existing.currentAddress;
+      _permVillage = existing.permVillage;
+      _permUnion = existing.permUnion;
+      _permUpazila = existing.permUpazila;
+      _permDistrict = existing.permDistrict;
+      _position = existing.position;
+      _currentlyDoing = existing.currentlyDoing;
+      // The year picker only handles plain years; keep the default otherwise.
+      if (int.tryParse(existing.batchYear) != null) {
+        _batchYear = existing.batchYear;
+      }
+      final savedGroup = existing.bloodGroup?.trim().toUpperCase();
+      if (savedGroup != null && _bloodGroups.contains(savedGroup)) {
+        _bloodGroup = savedGroup;
+      }
+      return;
+    }
     // Start from the signed-in account's details.
     final auth = context.read<AuthProvider>();
     _name = auth.displayName;
@@ -50,6 +114,46 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
     super.dispose();
   }
 
+  Future<void> _pickPhoto() async {
+    if (_isPickingPhoto) return;
+    setState(() => _isPickingPhoto = true);
+    try {
+      final picked = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: _photoMaxSide,
+        maxHeight: _photoMaxSide,
+        imageQuality: _photoQuality,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      final extension = picked.name.contains('.')
+          ? picked.name.split('.').last.toLowerCase()
+          : 'jpg';
+      setState(() {
+        _pickedBytes = bytes;
+        _photoExtension = extension.isEmpty ? 'jpg' : extension;
+        _removePhoto = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not open your photos. Please allow photo access.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isPickingPhoto = false);
+    }
+  }
+
+  void _removePickedPhoto() {
+    setState(() {
+      _pickedBytes = null;
+      _removePhoto = true;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -80,18 +184,24 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
                 controller: _scrollController,
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
                 children: [
+                  _buildPhotoField(),
+                  const SizedBox(height: 24),
+                  _buildSectionTitle('Your Details'),
                   _buildNameField(),
                   const SizedBox(height: 16),
                   _buildPhoneField(),
                   const SizedBox(height: 24),
+                  _buildBloodGroupField(),
+                  const SizedBox(height: 24),
                   _buildBatchYearSelector(),
                   const SizedBox(height: 24),
-                  _buildBloodGroupField(),
-                  const SizedBox(height: 12),
-                  _buildBloodGroupConsent(),
+                  _buildSectionTitle('Permanent Address'),
+                  _buildPermanentAddressFields(),
                   const SizedBox(height: 24),
-                  _buildLocationFields(),
+                  _buildSectionTitle('Current Address'),
+                  _buildCurrentAddressField(),
                   const SizedBox(height: 24),
+                  _buildSectionTitle('Work'),
                   _buildProfessionalFields(),
                   const SizedBox(height: 32),
                   _buildSubmitButton(),
@@ -119,16 +229,95 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
           child: const Icon(Icons.arrow_back_rounded),
         ),
       ),
-      title: const Text('Add Alumni'),
+      title: Text(_isEditing ? 'Edit Alumni' : 'Add Alumni'),
+    );
+  }
+
+  Widget _buildSectionTitle(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        text,
+        style: Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+
+  Widget _buildPhotoField() {
+    final existingUrl = _removePhoto ? null : widget.existing?.photoUrl;
+    final name = _name.trim().isEmpty ? '?' : _name.trim();
+
+    Widget photo = AnimatedAvatar(
+      name: name,
+      size: 96,
+      showRing: false,
+      photoUrl: _pickedBytes != null ? null : existingUrl,
+      animate: false,
+    );
+    if (_pickedBytes != null) {
+      photo = ClipOval(
+        child: Image.memory(
+          _pickedBytes!,
+          width: 96,
+          height: 96,
+          fit: BoxFit.cover,
+        ),
+      );
+    }
+
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+      child: Column(
+        children: [
+          photo,
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            children: [
+              TextButton.icon(
+                onPressed: _isPickingPhoto ? null : _pickPhoto,
+                icon: const Icon(Icons.photo_library_outlined, size: 18),
+                label: Text(
+                  _isPickingPhoto
+                      ? 'Opening photos...'
+                      : (_hasPhoto ? 'Change Photo' : 'Add Photo'),
+                ),
+              ),
+              if (_hasPhoto)
+                TextButton.icon(
+                  onPressed: _isPickingPhoto ? null : _removePickedPhoto,
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    size: 18,
+                    color: AppColors.error,
+                  ),
+                  label: const Text(
+                    'Remove Photo',
+                    style: TextStyle(color: AppColors.error),
+                  ),
+                ),
+            ],
+          ),
+          Text(
+            'Profile picture (optional). A clear face photo works best. '
+            'The app makes the file small before upload.',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildNameField() {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 0),
       child: _ModernTextField(
         label: 'Full Name',
-        hint: 'Enter full name',
+        hint: 'Enter your full name',
         icon: Icons.person_rounded,
         value: _name,
         onChanged: (value) => setState(() => _name = value),
@@ -146,21 +335,86 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
 
   Widget _buildPhoneField() {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 0),
       child: _ModernTextField(
-        label: 'Phone Number',
-        hint: 'Enter phone number',
+        label: 'Mobile Number',
+        hint: 'e.g. 01712345678',
         icon: Icons.phone_rounded,
         value: _phone,
         onChanged: (value) => setState(() => _phone = value),
         validator: (value) {
           if (value == null || value.trim().isEmpty) {
-            return 'Phone number is required';
+            return 'Mobile number is required';
           }
           return null;
         },
         onSaved: (value) => _phone = value!.trim(),
         keyboardType: TextInputType.phone,
+      ),
+    );
+  }
+
+  Widget _buildBloodGroupField() {
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.bloodtype_rounded,
+                color: AppColors.primary,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Blood Group *',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Tap to choose one.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final group in _bloodGroups)
+                ChoiceChip(
+                  label: Text(group),
+                  selected: _bloodGroup == group,
+                  labelStyle: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: _bloodGroup == group
+                        ? Colors.white
+                        : Theme.of(context).colorScheme.onSurface,
+                  ),
+                  selectedColor: AppColors.primary,
+                  onSelected: (_) {
+                    HapticFeedback.selectionClick();
+                    setState(() {
+                      _bloodGroup = group;
+                      _bloodGroupError = false;
+                    });
+                  },
+                ),
+            ],
+          ),
+          if (_bloodGroupError) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Please choose your blood group.',
+              style: TextStyle(color: AppColors.error, fontSize: 12.5),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -175,10 +429,14 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             child: Row(
               children: [
-                Icon(Icons.school_rounded, color: AppColors.primary, size: 20),
+                const Icon(
+                  Icons.school_rounded,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
                 const SizedBox(width: 8),
                 Text(
-                  'Select Batch Year',
+                  'Batch Year',
                   style: Theme.of(
                     context,
                   ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
@@ -202,96 +460,57 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
     );
   }
 
-  Widget _buildBloodGroupField() {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: _ModernTextField(
-        label: 'Blood Group (optional)',
-        hint: 'e.g., A+, B-, AB+, O-',
-        icon: Icons.bloodtype_rounded,
-        value: _bloodGroup ?? '',
-        // Only keep a value the member has explicitly agreed to share.
-        onChanged: (value) => setState(
-          () => _bloodGroup = _bloodGroupConsent && value.trim().isNotEmpty
-              ? value.trim()
-              : null,
-        ),
-        validator: (_) => null,
-        onSaved: (value) => _bloodGroup = _bloodGroupConsent && value != null && value.trim().isNotEmpty
-            ? value.trim()
-            : null,
-        textCapitalization: TextCapitalization.none,
-      ),
-    );
-  }
-
-  /// Blood type is health-adjacent personal data, so sharing it has to be an
-  /// active choice rather than a default. Withdrawing the consent hides it from
-  /// the directory again on the next save.
-  Widget _buildBloodGroupConsent() {
-    return InkWell(
-      onTap: () => setState(() => _bloodGroupConsent = !_bloodGroupConsent),
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 24,
-              height: 24,
-              child: Checkbox(
-                value: _bloodGroupConsent,
-                onChanged: (value) {
-                  setState(() {
-                    _bloodGroupConsent = value ?? false;
-                    if (!_bloodGroupConsent) _bloodGroup = null;
-                  });
-                },
-                activeColor: AppColors.primary,
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Share my blood group so other members can contact me if I donate.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.75),
-                      height: 1.35,
-                    ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLocationFields() {
+  Widget _buildPermanentAddressFields() {
     return Column(
       children: [
         _buildTextField(
-          label: 'Current Address',
-          hint: 'Where you live now',
-          icon: Icons.location_on_rounded,
-          value: _currentAddress,
-          onChanged: (value) => setState(() => _currentAddress = value),
+          label: 'Village / Area',
+          hint: 'e.g. Kazirchar',
+          icon: Icons.holiday_village_rounded,
+          value: _permVillage,
+          onChanged: (value) => setState(() => _permVillage = value),
           textCapitalization: TextCapitalization.words,
-          maxLines: 2,
         ),
         const SizedBox(height: 12),
         _buildTextField(
-          label: 'Permanent Address',
-          hint: 'Your home address',
-          icon: Icons.home_rounded,
-          value: _permanentAddress,
-          onChanged: (value) => setState(() => _permanentAddress = value),
+          label: 'Union / Municipality',
+          hint: 'e.g. Gopinathpur Union',
+          icon: Icons.account_tree_outlined,
+          value: _permUnion,
+          onChanged: (value) => setState(() => _permUnion = value),
           textCapitalization: TextCapitalization.words,
-          maxLines: 2,
+        ),
+        const SizedBox(height: 12),
+        _buildTextField(
+          label: 'Upazila / Thana',
+          hint: 'e.g. Sadar',
+          icon: Icons.location_city_rounded,
+          value: _permUpazila,
+          onChanged: (value) => setState(() => _permUpazila = value),
+          textCapitalization: TextCapitalization.words,
+        ),
+        const SizedBox(height: 12),
+        _buildTextField(
+          label: 'District',
+          hint: 'e.g. Kishoreganj',
+          icon: Icons.map_outlined,
+          value: _permDistrict,
+          onChanged: (value) => setState(() => _permDistrict = value),
+          textCapitalization: TextCapitalization.words,
         ),
       ],
+    );
+  }
+
+  Widget _buildCurrentAddressField() {
+    return _buildTextField(
+      label: 'Where you live now',
+      hint: 'e.g. Mirpur, Dhaka',
+      icon: Icons.location_on_rounded,
+      value: _currentAddress,
+      onChanged: (value) => setState(() => _currentAddress = value),
+      textCapitalization: TextCapitalization.words,
+      maxLines: 2,
     );
   }
 
@@ -300,7 +519,7 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
       children: [
         _buildTextField(
           label: 'Current Position',
-          hint: 'e.g., Software Engineer, Student',
+          hint: 'e.g. Software Engineer, Student',
           icon: Icons.work_rounded,
           value: _position,
           onChanged: (value) => setState(() => _position = value),
@@ -344,18 +563,25 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
 
   Widget _buildSubmitButton() {
     return GradientButton(
-      text: 'Add Alumni',
-      icon: Icons.add_rounded,
+      text: _isEditing ? 'Save Changes' : 'Add Alumni',
+      icon: _isEditing ? Icons.check_rounded : Icons.add_rounded,
       isLoading: _isLoading,
       onPressed: _submitForm,
     );
   }
 
-  void _submitForm() async {
-    if (!_formKey.currentState!.validate()) {
+  Future<void> _submitForm() async {
+    FocusScope.of(context).unfocus();
+    final formOk = _formKey.currentState!.validate();
+    if (!formOk || _bloodGroup == null) {
+      setState(() => _bloodGroupError = _bloodGroup == null);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please fill in all required fields'),
+        SnackBar(
+          content: Text(
+            _bloodGroup == null
+                ? 'Please choose your blood group'
+                : 'Please fill in all required fields',
+          ),
           backgroundColor: AppColors.error,
         ),
       );
@@ -368,35 +594,113 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
       _isLoading = true;
     });
 
-    try {
-      final now = DateTime.now();
-      final alumni = Alumni(
-        id: '',
-        name: _name,
-        phone: _phone,
-        currentAddress: _currentAddress,
-        permanentAddress: _permanentAddress,
-        position: _position,
-        currentlyDoing: _currentlyDoing,
-        batchYear: _batchYear,
-        bloodGroup: _bloodGroup,
-        createdAt: now,
-        updatedAt: now,
-      );
+    final existing = widget.existing;
+    final oldPhotoUrl = existing?.photoUrl;
+    String? newPhotoUrl = oldPhotoUrl;
+    String? uploadedPhotoUrl;
 
-      await context.read<AlumniListProvider>().addAlumni(alumni);
+    try {
+      // Upload the picked photo first, so a failed upload never saves a bad link.
+      if (_pickedBytes != null) {
+        final userId = Supabase.instance.client.auth.currentUser?.id;
+        if (userId == null || userId.isEmpty) {
+          throw Exception('Please sign in again to add a photo.');
+        }
+        uploadedPhotoUrl = await AvatarStorage.upload(
+          bytes: _pickedBytes!,
+          userId: userId,
+          extension: _photoExtension,
+        );
+        newPhotoUrl = uploadedPhotoUrl;
+      } else if (_removePhoto) {
+        newPhotoUrl = null;
+      }
+
+      final now = DateTime.now();
+      final addressParts = [
+        _permVillage.trim(),
+        _permUnion.trim(),
+        _permUpazila.trim(),
+        _permDistrict.trim(),
+      ].where((part) => part.isNotEmpty).toList();
+      final permanentAddress = addressParts.isNotEmpty
+          ? addressParts.join(', ')
+          : (existing?.permanentAddress ?? '');
+
+      if (existing != null) {
+        final updated = Alumni(
+          id: existing.id,
+          name: _name,
+          phone: _phone,
+          currentAddress: _currentAddress.trim(),
+          permanentAddress: permanentAddress,
+          permVillage: _permVillage.trim(),
+          permUnion: _permUnion.trim(),
+          permUpazila: _permUpazila.trim(),
+          permDistrict: _permDistrict.trim(),
+          position: _position.trim(),
+          currentlyDoing: _currentlyDoing.trim(),
+          batchYear: _batchYear,
+          bloodGroup: _bloodGroup,
+          photoUrl: newPhotoUrl,
+          ownerId: existing.ownerId,
+          createdAt: existing.createdAt,
+          updatedAt: now,
+        );
+        // Updates the detail screen and the cached list in one step.
+        await context.read<AlumniDetailProvider>().updateAlumni(updated);
+        if (mounted) {
+          await context.read<AlumniListProvider>().loadAlumni();
+        }
+      } else {
+        final alumni = Alumni(
+          id: '',
+          name: _name,
+          phone: _phone,
+          currentAddress: _currentAddress.trim(),
+          permanentAddress: permanentAddress,
+          permVillage: _permVillage.trim(),
+          permUnion: _permUnion.trim(),
+          permUpazila: _permUpazila.trim(),
+          permDistrict: _permDistrict.trim(),
+          position: _position.trim(),
+          currentlyDoing: _currentlyDoing.trim(),
+          batchYear: _batchYear,
+          bloodGroup: _bloodGroup,
+          photoUrl: newPhotoUrl,
+          createdAt: now,
+          updatedAt: now,
+        );
+
+        await context.read<AlumniListProvider>().addAlumni(alumni);
+      }
+
+      // The new record is saved; the replaced or removed file can go now.
+      if (oldPhotoUrl != null &&
+          oldPhotoUrl.isNotEmpty &&
+          oldPhotoUrl != newPhotoUrl) {
+        await AvatarStorage.remove(oldPhotoUrl);
+      }
 
       if (mounted) {
         HapticFeedback.heavyImpact();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Alumni added successfully!'),
+          SnackBar(
+            content: Text(
+              _isEditing
+                  ? 'Alumni updated successfully!'
+                  : 'Alumni added successfully!',
+            ),
             backgroundColor: AppColors.success,
           ),
         );
         context.pop();
       }
     } catch (e) {
+      // Do not leave an unused upload behind if saving the record failed.
+      if (uploadedPhotoUrl != null) {
+        await AvatarStorage.remove(uploadedPhotoUrl);
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -414,6 +718,49 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
         });
       }
     }
+  }
+}
+
+/// Loads the record and opens the form in edit mode.
+class EditAlumniScreen extends StatefulWidget {
+  final String alumniId;
+
+  const EditAlumniScreen({super.key, required this.alumniId});
+
+  @override
+  State<EditAlumniScreen> createState() => _EditAlumniScreenState();
+}
+
+class _EditAlumniScreenState extends State<EditAlumniScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final provider = context.read<AlumniDetailProvider>();
+      if (provider.alumni?.id != widget.alumniId && !provider.isLoading) {
+        provider.loadAlumni(widget.alumniId);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AlumniDetailProvider>();
+    final alumni = provider.alumni;
+    if (alumni != null && alumni.id == widget.alumniId) {
+      return AddAlumniScreen(existing: alumni);
+    }
+    return Scaffold(
+      appBar: AppBar(title: const Text('Edit Alumni')),
+      body: Center(
+        child: provider.hasError
+            ? Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(provider.error, textAlign: TextAlign.center),
+              )
+            : const CircularProgressIndicator(color: AppColors.primary),
+      ),
+    );
   }
 }
 

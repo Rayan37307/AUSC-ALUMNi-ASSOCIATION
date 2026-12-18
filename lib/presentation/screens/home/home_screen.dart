@@ -253,7 +253,7 @@ class _ExploreChips extends StatelessWidget {
         ),
         QuickActionChip(
           icon: Icons.person_add_alt_outlined,
-          label: 'Join Network',
+          label: 'Add Profile',
           onTap: () => context.push('/add-alumni'),
         ),
         QuickActionChip(
@@ -420,7 +420,12 @@ class _MemberCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AnimatedAvatar(name: alumni.name, size: 48, showRing: false),
+            AnimatedAvatar(
+              name: alumni.name,
+              photoUrl: alumni.photoUrl,
+              size: 48,
+              showRing: false,
+            ),
             const Spacer(),
             Text(
               alumni.name,
@@ -461,7 +466,7 @@ class _JoinPrompt extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  hasError ? 'Directory unavailable' : 'Be the first to join',
+                  hasError ? 'Directory unavailable' : 'No members yet',
                   style: textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),

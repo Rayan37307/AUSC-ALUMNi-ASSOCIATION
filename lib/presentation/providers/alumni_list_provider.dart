@@ -20,7 +20,8 @@ class AlumniListProvider with ChangeNotifier {
   AlumniListProvider(this._repository);
 
   // Getters
-  List<Alumni> get alumni => _filteredAlumni.isEmpty ? _alumni : _filteredAlumni;
+  List<Alumni> get alumni =>
+      _searchQuery.isEmpty ? _alumni : _filteredAlumni;
   List<Alumni> get allAlumni => _alumni;
   bool get isLoading => _isLoading;
   bool get isRefreshing => _isRefreshing;

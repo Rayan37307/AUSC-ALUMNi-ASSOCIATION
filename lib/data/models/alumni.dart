@@ -5,10 +5,19 @@ class Alumni {
   final String phone;
   final String currentAddress;
   final String permanentAddress;
+
+  /// Structured parts of the permanent address (Bangladesh format).
+  final String permVillage;
+  final String permUnion;
+  final String permUpazila;
+  final String permDistrict;
+
   final String currentlyDoing;
   final String batchYear;
   final String position;
-  final String? bloodGroup;  // NEW: Blood group option
+  final String? bloodGroup;
+  /// Public URL of the profile photo in the `avatars` storage bucket.
+  final String? photoUrl;
   /// Auth user id of the member who added this entry. RLS policies allow a
   /// member to edit or delete only rows they own, so the app uses this to
   /// decide whether to show edit and delete controls.
@@ -22,14 +31,27 @@ class Alumni {
     required this.phone,
     this.currentAddress = '',
     this.permanentAddress = '',
+    this.permVillage = '',
+    this.permUnion = '',
+    this.permUpazila = '',
+    this.permDistrict = '',
     this.currentlyDoing = '',
     required this.batchYear,
     this.position = '',
     this.bloodGroup,
+    this.photoUrl,
     this.ownerId,
     required this.createdAt,
     required this.updatedAt,
   });
+
+  static String? _nonEmpty(dynamic value) {
+    if (value is! String) return null;
+    final text = value.trim();
+    return text.isEmpty ? null : text;
+  }
+
+  static String _text(dynamic value) => value is String ? value : '';
 
   /// Create an Alumni from Supabase database row
   factory Alumni.fromSupabase(Map<String, dynamic> data) {
@@ -39,16 +61,21 @@ class Alumni {
       phone: data['phone'] ?? '',
       currentAddress: data['current_address'] ?? '',
       permanentAddress: data['permanent_address'] ?? '',
+      permVillage: _text(data['perm_village']),
+      permUnion: _text(data['perm_union']),
+      permUpazila: _text(data['perm_upazila']),
+      permDistrict: _text(data['perm_district']),
       currentlyDoing: data['currently_doing'] ?? '',
       batchYear: data['batch_year'] ?? '',
       position: data['position'] ?? '',
-      bloodGroup: data['blood_group'] as String?,  // NEW
+      bloodGroup: _nonEmpty(data['blood_group']),
+      photoUrl: _nonEmpty(data['photo_url']),
       ownerId: data['owner_id'] as String?,
-      createdAt: data['created_at'] != null 
-          ? DateTime.parse(data['created_at']) 
+      createdAt: data['created_at'] != null
+          ? DateTime.parse(data['created_at'])
           : DateTime.now(),
-      updatedAt: data['updated_at'] != null 
-          ? DateTime.parse(data['updated_at']) 
+      updatedAt: data['updated_at'] != null
+          ? DateTime.parse(data['updated_at'])
           : DateTime.now(),
     );
   }
@@ -62,10 +89,15 @@ class Alumni {
       'phone': phone,
       'current_address': currentAddress,
       'permanent_address': permanentAddress,
+      'perm_village': permVillage,
+      'perm_union': permUnion,
+      'perm_upazila': permUpazila,
+      'perm_district': permDistrict,
       'currently_doing': currentlyDoing,
       'batch_year': batchYear,
       'position': position,
-      'blood_group': bloodGroup,  // NEW
+      'blood_group': bloodGroup,
+      'photo_url': photoUrl,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };
@@ -80,10 +112,15 @@ class Alumni {
       'phone': phone,
       'current_address': currentAddress,
       'permanent_address': permanentAddress,
+      'perm_village': permVillage,
+      'perm_union': permUnion,
+      'perm_upazila': permUpazila,
+      'perm_district': permDistrict,
       'currently_doing': currentlyDoing,
       'batch_year': batchYear,
       'position': position,
       'blood_group': bloodGroup,
+      'photo_url': photoUrl,
       'updated_at': DateTime.now().toIso8601String(),
     };
   }
@@ -95,10 +132,15 @@ class Alumni {
     String? phone,
     String? currentAddress,
     String? permanentAddress,
+    String? permVillage,
+    String? permUnion,
+    String? permUpazila,
+    String? permDistrict,
     String? currentlyDoing,
     String? batchYear,
     String? position,
     String? bloodGroup,
+    String? photoUrl,
     String? ownerId,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -109,10 +151,15 @@ class Alumni {
       phone: phone ?? this.phone,
       currentAddress: currentAddress ?? this.currentAddress,
       permanentAddress: permanentAddress ?? this.permanentAddress,
+      permVillage: permVillage ?? this.permVillage,
+      permUnion: permUnion ?? this.permUnion,
+      permUpazila: permUpazila ?? this.permUpazila,
+      permDistrict: permDistrict ?? this.permDistrict,
       currentlyDoing: currentlyDoing ?? this.currentlyDoing,
       batchYear: batchYear ?? this.batchYear,
       position: position ?? this.position,
       bloodGroup: bloodGroup ?? this.bloodGroup,
+      photoUrl: photoUrl ?? this.photoUrl,
       ownerId: ownerId ?? this.ownerId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -127,10 +174,16 @@ class Alumni {
       'phone': phone,
       'currentAddress': currentAddress,
       'permanentAddress': permanentAddress,
+      'permVillage': permVillage,
+      'permUnion': permUnion,
+      'permUpazila': permUpazila,
+      'permDistrict': permDistrict,
       'currentlyDoing': currentlyDoing,
       'batchYear': batchYear,
       'position': position,
       'bloodGroup': bloodGroup,
+      'photoUrl': photoUrl,
+      'ownerId': ownerId,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
@@ -144,10 +197,16 @@ class Alumni {
       phone: json['phone'] ?? '',
       currentAddress: json['currentAddress'] ?? '',
       permanentAddress: json['permanentAddress'] ?? '',
+      permVillage: _text(json['permVillage']),
+      permUnion: _text(json['permUnion']),
+      permUpazila: _text(json['permUpazila']),
+      permDistrict: _text(json['permDistrict']),
       currentlyDoing: json['currentlyDoing'] ?? '',
       batchYear: json['batchYear'] ?? '',
       position: json['position'] ?? '',
-      bloodGroup: json['bloodGroup'] as String?,
+      bloodGroup: _nonEmpty(json['bloodGroup']),
+      photoUrl: _nonEmpty(json['photoUrl']),
+      ownerId: json['ownerId'] as String?,
       createdAt: DateTime.parse(json['createdAt']),
       updatedAt: DateTime.parse(json['updatedAt']),
     );

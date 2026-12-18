@@ -30,6 +30,7 @@ class _TestConnectionScreenState extends State<TestConnectionScreen> {
       
       // Test 2: Try to query the alumni table
       final response = await client.from('alumni').select().limit(1);
+      if (!mounted) return;
       
       setState(() {
         _status = '✅ Success!';
@@ -45,6 +46,7 @@ You can now use the app normally.
         _isTesting = false;
       });
     } on PostgrestException catch (e) {
+      if (!mounted) return;
       setState(() {
         _status = '❌ Database Error';
         _details = '''
@@ -61,6 +63,7 @@ Solution:
         _isTesting = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _status = '❌ Connection Failed';
         _details = '''

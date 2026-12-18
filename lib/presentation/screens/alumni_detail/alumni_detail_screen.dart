@@ -193,6 +193,7 @@ Shared from AUSC Alumni App
                   tag: 'avatar_${alumni.id}',
                   child: GradientRingAvatar(
                     name: alumni.name,
+                    photoUrl: alumni.photoUrl,
                     size: 100,
                     ringThickness: 5,
                   ),
@@ -280,6 +281,23 @@ Shared from AUSC Alumni App
             if (alumni.phone.isNotEmpty) ...[
               _buildContactActions(alumni),
               const SizedBox(height: 24),
+            ],
+            if (alumni.bloodGroup != null &&
+                alumni.bloodGroup!.isNotEmpty) ...[
+              _buildSection(
+                title: 'Blood Group',
+                icon: Icons.bloodtype_rounded,
+                delay: 50,
+                children: [
+                  InfoTile(
+                    label: 'Blood Group',
+                    value: alumni.bloodGroup!,
+                    icon: Icons.bloodtype_rounded,
+                    showCopy: false,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
             ],
             if (alumni.currentAddress.isNotEmpty ||
                 alumni.permanentAddress.isNotEmpty) ...[
@@ -429,7 +447,7 @@ Shared from AUSC Alumni App
       children: [
         FloatingActionButton.small(
               heroTag: 'edit',
-              onPressed: () => _showEditDialog(provider),
+              onPressed: () => _openEdit(provider),
               backgroundColor: AppColors.info,
               child: const Icon(Icons.edit_rounded, size: 20),
             )
@@ -454,13 +472,10 @@ Shared from AUSC Alumni App
     );
   }
 
-  void _showEditDialog(AlumniDetailProvider provider) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Edit functionality coming soon!'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  void _openEdit(AlumniDetailProvider provider) {
+    final alumni = provider.alumni;
+    if (alumni == null) return;
+    context.push('/alumni/${alumni.id}/edit');
   }
 
   void _confirmDelete(AlumniDetailProvider provider) {
