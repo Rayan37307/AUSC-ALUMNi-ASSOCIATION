@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/phone.dart';
 import '../../../core/widgets/ui_kit.dart';
@@ -14,7 +16,7 @@ import '../../providers/auth_provider.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  static const String appVersion = '1.0.1';
+  static const String appVersion = '1.0.2';
 
   Future<void> _refreshDirectory(BuildContext context) async {
     final provider = context.read<AlumniListProvider>();
@@ -35,6 +37,19 @@ class SettingsScreen extends StatelessWidget {
         const SnackBar(
           content: Text('Failed to refresh the directory'),
         ),
+      );
+    }
+  }
+
+  Future<void> _openLink(BuildContext context, String url) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final opened = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not open the link')),
       );
     }
   }
@@ -119,12 +134,13 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: 'Fetch the latest member list',
                   onTap: () => _refreshDirectory(context),
                 ),
-                _Tile(
-                  icon: Icons.wifi_tethering_rounded,
-                  title: 'Connection status',
-                  subtitle: 'Check the link to the database',
-                  onTap: () => context.push('/test-connection'),
-                ),
+                if (kDebugMode)
+                  _Tile(
+                    icon: Icons.wifi_tethering_rounded,
+                    title: 'Connection status',
+                    subtitle: 'Check the link to the database',
+                    onTap: () => context.push('/test-connection'),
+                  ),
               ],
             ),
             _Group(
@@ -135,6 +151,24 @@ class SettingsScreen extends StatelessWidget {
                   title: 'About the school',
                   subtitle: SchoolContent.schoolName,
                   onTap: () => context.go('/school'),
+                ),
+                _Tile(
+                  icon: Icons.privacy_tip_outlined,
+                  title: 'Privacy policy',
+                  subtitle: 'How we use your data',
+                  onTap: () => _openLink(
+                    context,
+                    'https://rayan37307.github.io/AUSC-ALUMNi-ASSOCIATION/',
+                  ),
+                ),
+                _Tile(
+                  icon: Icons.delete_forever_outlined,
+                  title: 'Delete account',
+                  subtitle: 'How to remove your account and data',
+                  onTap: () => _openLink(
+                    context,
+                    'https://rayan37307.github.io/AUSC-ALUMNi-ASSOCIATION/delete-account.html',
+                  ),
                 ),
                 _Tile(
                   icon: Icons.ios_share_rounded,

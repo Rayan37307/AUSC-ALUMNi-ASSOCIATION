@@ -112,7 +112,7 @@ class _AlumniListScreenState extends State<AlumniListScreen> {
         onChanged: provider.search,
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
-          hintText: 'Search name, profession, address…',
+          hintText: 'Search name, batch, blood group, address…',
           filled: false,
           prefixIcon: const Icon(Icons.search_rounded),
           suffixIcon: provider.searchQuery.isEmpty

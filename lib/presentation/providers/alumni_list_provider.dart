@@ -97,13 +97,19 @@ class AlumniListProvider with ChangeNotifier {
       return;
     }
 
-    final queryLower = _searchQuery.toLowerCase();
+    final queryLower = _searchQuery.trim().toLowerCase();
+    // Digits only, so a typed phone number also matches a formatted number.
+    final queryDigits = queryLower.replaceAll(RegExp(r'\D'), '');
     _filteredAlumni = _alumni.where((alumni) {
+      final phoneDigits = alumni.phone.replaceAll(RegExp(r'\D'), '');
       return alumni.name.toLowerCase().contains(queryLower) ||
           alumni.position.toLowerCase().contains(queryLower) ||
           alumni.currentlyDoing.toLowerCase().contains(queryLower) ||
           alumni.currentAddress.toLowerCase().contains(queryLower) ||
-          alumni.permanentAddress.toLowerCase().contains(queryLower);
+          alumni.permanentAddress.toLowerCase().contains(queryLower) ||
+          alumni.batchYear.toLowerCase().contains(queryLower) ||
+          (alumni.bloodGroup ?? '').toLowerCase().contains(queryLower) ||
+          (queryDigits.length >= 3 && phoneDigits.contains(queryDigits));
     }).toList();
   }
 

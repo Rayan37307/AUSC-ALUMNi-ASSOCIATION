@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../presentation/screens/alumni_list/alumni_list_screen.dart';
@@ -122,13 +123,19 @@ StatefulShellBranch _tab(String path, Widget screen) {
 /// Pages that need a signed-in account. Everything else is public.
 const Set<String> _protectedPaths = {'/add-alumni'};
 
+bool _needsSignIn(String path) {
+  if (_protectedPaths.contains(path)) return true;
+  // Edit form for any member: /alumni/<id>/edit
+  return RegExp(r'^/alumni/[^/]+/edit$').hasMatch(path);
+}
+
 GoRouter createRouter(AuthProvider auth) => GoRouter(
   navigatorKey: _rootNavigatorKey,
   initialLocation: '/home',
   debugLogDiagnostics: false,
   refreshListenable: auth,
   redirect: (context, state) {
-    if (auth.isSignedIn || !_protectedPaths.contains(state.uri.path)) {
+    if (auth.isSignedIn || !_needsSignIn(state.uri.path)) {
       return null;
     }
     return Uri(
@@ -201,15 +208,17 @@ GoRouter createRouter(AuthProvider auth) => GoRouter(
         state: state,
       ),
     ),
-    GoRoute(
-      path: '/test-connection',
-      name: 'testConnection',
-      parentNavigatorKey: _rootNavigatorKey,
-      pageBuilder: (context, state) => AppPageTransitions.slideTransition(
-        child: const TestConnectionScreen(),
-        state: state,
+    // Debug-only screen. It is not part of the production app.
+    if (kDebugMode)
+      GoRoute(
+        path: '/test-connection',
+        name: 'testConnection',
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => AppPageTransitions.slideTransition(
+          child: const TestConnectionScreen(),
+          state: state,
+        ),
       ),
-    ),
   ],
   errorBuilder: (context, state) => Scaffold(
     body: Center(
