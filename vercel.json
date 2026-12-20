@@ -1,11 +1,15 @@
 {
-  "buildCommand": "git clone https://github.com/flutter/flutter.git -b stable _flutter && _flutter/bin/flutter build web",
+  "buildCommand": "test -n \"$SUPABASE_URL\" || { echo 'Missing SUPABASE_URL env var in Vercel'; exit 1; }; test -n \"$SUPABASE_ANON_KEY\" || { echo 'Missing SUPABASE_ANON_KEY env var in Vercel'; exit 1; }; printf 'SUPABASE_URL=%s\\nSUPABASE_ANON_KEY=%s\\n' \"$SUPABASE_URL\" \"$SUPABASE_ANON_KEY\" > .env && git clone --depth 1 -b stable https://github.com/flutter/flutter.git _flutter && _flutter/bin/flutter build web --release --no-wasm-dry-run",
   "outputDirectory": "build/web",
   "installCommand": "echo 'No install needed'",
   "rewrites": [
     {
       "source": "/ausc-api/:path*",
       "destination": "https://ausc.edu.bd/:path*"
+    },
+    {
+      "source": "/((?!ausc-api/|assets/|icons/|canvaskit/|favicon\\.png|flutter|main\\.dart|manifest\\.json|version\\.json).*)",
+      "destination": "/index.html"
     }
   ]
 }

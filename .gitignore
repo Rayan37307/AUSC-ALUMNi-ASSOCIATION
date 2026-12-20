@@ -60,6 +60,10 @@ service-account*.json
 gradle-app.setting
 local.properties
 
+# Vercel
+.vercel/
+_flutter/
+
 # Stray scratch files
 temp.txt
 *.tmp
