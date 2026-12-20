@@ -120,14 +120,8 @@ StatefulShellBranch _tab(String path, Widget screen) {
   );
 }
 
-/// Pages that need a signed-in account. Everything else is public.
-const Set<String> _protectedPaths = {'/add-alumni'};
-
-bool _needsSignIn(String path) {
-  if (_protectedPaths.contains(path)) return true;
-  // Edit form for any member: /alumni/<id>/edit
-  return RegExp(r'^/alumni/[^/]+/edit$').hasMatch(path);
-}
+/// Pages a visitor can open without an account.
+const Set<String> _publicPaths = {'/login', '/signup', '/forgot-password'};
 
 GoRouter createRouter(AuthProvider auth) => GoRouter(
   navigatorKey: _rootNavigatorKey,
@@ -135,13 +129,21 @@ GoRouter createRouter(AuthProvider auth) => GoRouter(
   debugLogDiagnostics: false,
   refreshListenable: auth,
   redirect: (context, state) {
-    if (auth.isSignedIn || !_needsSignIn(state.uri.path)) {
-      return null;
+    final path = state.uri.path;
+    final isPublic = _publicPaths.contains(path);
+    // Nobody enters the app without an account. Sign up or sign in first.
+    if (!auth.isSignedIn) {
+      if (isPublic) return null;
+      return Uri(
+        path: '/login',
+        queryParameters: path == '/home'
+            ? null
+            : {'from': state.uri.toString()},
+      ).toString();
     }
-    return Uri(
-      path: '/login',
-      queryParameters: {'from': state.uri.toString()},
-    ).toString();
+    // Signed in: no need to show the sign in or sign up page again.
+    if (path == '/login' || path == '/signup') return '/home';
+    return null;
   },
   routes: [
     StatefulShellRoute.indexedStack(
@@ -205,6 +207,15 @@ GoRouter createRouter(AuthProvider auth) => GoRouter(
       parentNavigatorKey: _rootNavigatorKey,
       pageBuilder: (context, state) => AppPageTransitions.slideUpTransition(
         child: SignUpScreen(from: state.uri.queryParameters['from']),
+        state: state,
+      ),
+    ),
+    GoRoute(
+      path: '/forgot-password',
+      name: 'forgotPassword',
+      parentNavigatorKey: _rootNavigatorKey,
+      pageBuilder: (context, state) => AppPageTransitions.slideUpTransition(
+        child: const ForgotPasswordScreen(),
         state: state,
       ),
     ),

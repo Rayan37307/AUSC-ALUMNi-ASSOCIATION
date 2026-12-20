@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/phone.dart';
+import '../../../core/widgets/recovery_code_dialog.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../../../data/content/school_content.dart';
 import '../../providers/alumni_list_provider.dart';
@@ -54,6 +55,18 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _showNewRecoveryCode(BuildContext context) async {
+    final auth = context.read<AuthProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final code = await auth.createRecoveryCode();
+      if (!context.mounted) return;
+      await showRecoveryCodeDialog(context, code);
+    } on AuthFailure catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   Future<void> _confirmSignOut(BuildContext context) async {
     final auth = context.read<AuthProvider>();
     final confirmed = await showDialog<bool>(
@@ -97,6 +110,12 @@ class SettingsScreen extends StatelessWidget {
               title: 'Account',
               tiles: auth.isSignedIn
                   ? [
+                      _Tile(
+                        icon: Icons.key_rounded,
+                        title: 'Recovery code',
+                        subtitle: 'New code to reset your password',
+                        onTap: () => _showNewRecoveryCode(context),
+                      ),
                       _Tile(
                         icon: Icons.logout_rounded,
                         title: 'Sign out',

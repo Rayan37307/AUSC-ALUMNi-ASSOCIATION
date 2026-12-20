@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/phone.dart';
 import '../../../core/widgets/phone_input.dart';
+import '../../../core/widgets/recovery_code_dialog.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../../../data/content/school_content.dart';
 import '../../providers/auth_provider.dart';
@@ -99,8 +100,18 @@ class _LoginScreenState extends State<LoginScreen> {
               validator: (v) =>
                   (v == null || v.isEmpty) ? 'Enter your password' : null,
             ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => context.push('/forgot-password'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.tagText,
+                ),
+                child: const Text('Forgot password?'),
+              ),
+            ),
             if (_error != null) _ErrorNote(message: _error!),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
             InkPillButton(
               label: 'Sign In',
               expand: true,
@@ -163,14 +174,29 @@ class _SignUpScreenState extends State<SignUpScreen> {
       _error = null;
     });
     try {
-      await context.read<AuthProvider>().signUp(
+      final auth = context.read<AuthProvider>();
+      await auth.signUp(
         name: _name.text,
         phone: _phone.text,
         password: _password.text,
         country: _country,
       );
+
+      // Make a recovery code for the new account. If this fails, the account
+      // still works and the user can get a code later in Settings.
+      String? recoveryCode;
+      try {
+        recoveryCode = await auth.createRecoveryCode();
+      } on AuthFailure catch (e) {
+        debugPrint('Recovery code not created: ${e.message}');
+      }
+
       if (!mounted) return;
       HapticFeedback.mediumImpact();
+      if (recoveryCode != null) {
+        await showRecoveryCodeDialog(context, recoveryCode, isNewAccount: true);
+        if (!mounted) return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Account created. You are signed in.')),
       );
@@ -253,6 +279,143 @@ class _SignUpScreenState extends State<SignUpScreen> {
             queryParameters: widget.from == null ? null : {'from': widget.from},
           ).toString(),
         ),
+      ),
+    );
+  }
+}
+
+class ForgotPasswordScreen extends StatefulWidget {
+  const ForgotPasswordScreen({super.key});
+
+  @override
+  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+}
+
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+  static const int _minPassword = 6;
+
+  final _formKey = GlobalKey<FormState>();
+  final _phone = TextEditingController();
+  final _code = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  PhoneCountry _country = Phone.bangladesh;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    _code.dispose();
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await context.read<AuthProvider>().resetPasswordWithCode(
+        phone: _phone.text,
+        country: _country,
+        code: _code.text,
+        newPassword: _password.text,
+      );
+      if (!mounted) return;
+      HapticFeedback.mediumImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Password reset. Sign in with your new password.'),
+        ),
+      );
+      context.pushReplacement('/login');
+    } on AuthFailure catch (e) {
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _AuthLayout(
+      eyebrow: 'Account help',
+      title: 'Reset Password',
+      subtitle:
+          'Enter your mobile number, your recovery code and a new password.',
+      form: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PhoneInputField(
+              country: _country,
+              onCountryChanged: (value) => setState(() => _country = value),
+              controller: _phone,
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _code,
+              textCapitalization: TextCapitalization.characters,
+              textInputAction: TextInputAction.next,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9\- ]')),
+                LengthLimitingTextInputFormatter(16),
+              ],
+              decoration: const InputDecoration(
+                labelText: 'Recovery code',
+                helperText: 'Like XXXX-XXXX-XXXX',
+                prefixIcon: Icon(Icons.key_rounded),
+              ),
+              validator: (v) {
+                final cleaned = (v ?? '').replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+                return cleaned.length < 8
+                    ? 'Enter your full recovery code'
+                    : null;
+              },
+            ),
+            const SizedBox(height: 14),
+            _PasswordField(
+              controller: _password,
+              label: 'New password',
+              helper: 'At least $_minPassword characters',
+              action: TextInputAction.next,
+              autofill: AutofillHints.newPassword,
+              validator: (v) => (v == null || v.length < _minPassword)
+                  ? 'Use at least $_minPassword characters'
+                  : null,
+            ),
+            const SizedBox(height: 14),
+            _PasswordField(
+              controller: _confirm,
+              label: 'Confirm new password',
+              action: TextInputAction.done,
+              autofill: AutofillHints.newPassword,
+              onSubmitted: _submit,
+              validator: (v) =>
+                  v != _password.text ? 'Passwords don\'t match' : null,
+            ),
+            if (_error != null) _ErrorNote(message: _error!),
+            const SizedBox(height: 24),
+            InkPillButton(
+              label: 'Reset Password',
+              expand: true,
+              loading: _loading,
+              onPressed: _submit,
+            ),
+          ],
+        ),
+      ),
+      footer: _SwitchPrompt(
+        question: 'Remembered your password?',
+        action: 'Sign in',
+        onTap: () => context.pushReplacement('/login'),
       ),
     );
   }

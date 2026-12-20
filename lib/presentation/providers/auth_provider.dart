@@ -170,6 +170,92 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
+  /// Name of the Supabase Edge Function that makes and checks recovery codes.
+  static const String _recoveryFunction = 'recovery-code';
+
+  /// Ask the server for a new one-time recovery code. Needs a signed-in user.
+  ///
+  /// The code is shown once; the server keeps only a hash.
+  Future<String> createRecoveryCode() async {
+    final session = _auth?.currentSession;
+    if (session == null || session.accessToken.isEmpty) {
+      throw const AuthFailure('Sign in first to get a recovery code.');
+    }
+    try {
+      final response = await Supabase.instance.client.functions.invoke(
+        _recoveryFunction,
+        body: {'action': 'create', 'access_token': session.accessToken},
+      );
+      final data = response.data;
+      if (data is Map && data['ok'] == true && data['code'] is String) {
+        return data['code'] as String;
+      }
+      throw AuthFailure(
+        _serverMessage(data, 'Could not create a recovery code. Try again.'),
+      );
+    } on AuthFailure {
+      rethrow;
+    } catch (e) {
+      debugPrint('createRecoveryCode error: $e');
+      throw const AuthFailure(
+        'Could not reach the server. Check your connection and try again.',
+      );
+    }
+  }
+
+  /// Reset the password of [phone] with its recovery code and a new password.
+  ///
+  /// The code works one time. After a reset the user must get a new code from
+  /// Settings ("Recovery code").
+  Future<void> resetPasswordWithCode({
+    required String phone,
+    required String code,
+    required String newPassword,
+    PhoneCountry? country,
+  }) async {
+    final canonical = Phone.normalizeNational(
+      country ?? Phone.bangladesh,
+      phone,
+    );
+    if (canonical == null) {
+      throw const AuthFailure('Enter a valid mobile number.');
+    }
+    try {
+      final response = await Supabase.instance.client.functions.invoke(
+        _recoveryFunction,
+        body: {
+          'action': 'reset',
+          'phone': canonical,
+          'code': code.trim(),
+          'new_password': newPassword,
+        },
+      );
+      final data = response.data;
+      if (data is Map && data['ok'] == true) return;
+      throw AuthFailure(
+        _serverMessage(
+          data,
+          'Could not reset the password. Check your number and recovery code.',
+        ),
+      );
+    } on AuthFailure {
+      rethrow;
+    } catch (e) {
+      debugPrint('resetPasswordWithCode error: $e');
+      throw const AuthFailure(
+        'Could not reach the server. Check your connection and try again.',
+      );
+    }
+  }
+
+  static String _serverMessage(dynamic data, String fallback) {
+    if (data is Map && data['error'] is String) {
+      final message = (data['error'] as String).trim();
+      if (message.isNotEmpty) return message;
+    }
+    return fallback;
+  }
+
   String _friendlyMessage(AuthException e) {
     final message = e.message.toLowerCase();
     if (message.contains('already registered') ||
