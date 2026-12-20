@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/phone.dart';
+import '../../../core/widgets/phone_input.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../../../data/content/school_content.dart';
 import '../../providers/auth_provider.dart';
@@ -34,6 +35,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _phone = TextEditingController();
   final _password = TextEditingController();
+  PhoneCountry _country = Phone.bangladesh;
   bool _loading = false;
   String? _error;
 
@@ -56,6 +58,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await context.read<AuthProvider>().signIn(
         phone: _phone.text,
         password: _password.text,
+        country: _country,
       );
       if (!mounted) return;
       HapticFeedback.mediumImpact();
@@ -82,7 +85,11 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _PhoneField(controller: _phone),
+            PhoneInputField(
+              country: _country,
+              onCountryChanged: (value) => setState(() => _country = value),
+              controller: _phone,
+            ),
             const SizedBox(height: 14),
             _PasswordField(
               controller: _password,
@@ -134,6 +141,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _phone = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
+  PhoneCountry _country = Phone.bangladesh;
   bool _loading = false;
   String? _error;
 
@@ -159,6 +167,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         name: _name.text,
         phone: _phone.text,
         password: _password.text,
+        country: _country,
       );
       if (!mounted) return;
       HapticFeedback.mediumImpact();
@@ -198,7 +207,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   : null,
             ),
             const SizedBox(height: 14),
-            _PhoneField(controller: _phone),
+            PhoneInputField(
+              country: _country,
+              onCountryChanged: (value) => setState(() => _country = value),
+              controller: _phone,
+            ),
             const SizedBox(height: 14),
             _PasswordField(
               controller: _password,
@@ -377,32 +390,6 @@ class _GlassBackButton extends StatelessWidget {
           child: Icon(Icons.arrow_back_rounded, color: Colors.white),
         ),
       ),
-    );
-  }
-}
-
-class _PhoneField extends StatelessWidget {
-  final TextEditingController controller;
-
-  const _PhoneField({required this.controller});
-
-  @override
-  Widget build(BuildContext context) {
-    return TextFormField(
-      controller: controller,
-      keyboardType: TextInputType.phone,
-      textInputAction: TextInputAction.next,
-      autofillHints: const [AutofillHints.telephoneNumber],
-      inputFormatters: [
-        FilteringTextInputFormatter.allow(RegExp(r'[\d+\- ]')),
-        LengthLimitingTextInputFormatter(17),
-      ],
-      decoration: const InputDecoration(
-        labelText: 'Mobile number',
-        hintText: '01XXXXXXXXX',
-        prefixIcon: Icon(Icons.phone_iphone_rounded),
-      ),
-      validator: Phone.validate,
     );
   }
 }

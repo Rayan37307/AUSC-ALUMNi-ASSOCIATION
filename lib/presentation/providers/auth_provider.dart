@@ -109,8 +109,12 @@ class AuthProvider with ChangeNotifier {
     required String name,
     required String phone,
     required String password,
+    PhoneCountry? country,
   }) async {
-    final canonical = Phone.normalize(phone);
+    final canonical = Phone.normalizeNational(
+      country ?? Phone.bangladesh,
+      phone,
+    );
     if (canonical == null) {
       throw const AuthFailure('Enter a valid mobile number.');
     }
@@ -134,8 +138,15 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  Future<void> signIn({required String phone, required String password}) async {
-    final canonical = Phone.normalize(phone);
+  Future<void> signIn({
+    required String phone,
+    required String password,
+    PhoneCountry? country,
+  }) async {
+    final canonical = Phone.normalizeNational(
+      country ?? Phone.bangladesh,
+      phone,
+    );
     if (canonical == null) {
       throw const AuthFailure('Enter a valid mobile number.');
     }

@@ -12,6 +12,7 @@ import '../../../core/utils/phone.dart';
 import '../../../core/widgets/animated_avatar.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/phone_input.dart';
 import '../../../core/widgets/year_selector.dart';
 import '../../../data/models/alumni.dart';
 import '../../../data/sources/remote/avatar_storage.dart';
@@ -48,10 +49,12 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
 
   final _formKey = GlobalKey<FormState>();
   final _scrollController = ScrollController();
+  final _phoneController = TextEditingController();
   final _picker = ImagePicker();
 
   String _name = '';
   String _phone = '';
+  PhoneCountry _phoneCountry = Phone.bangladesh;
   String _currentAddress = '';
   String _permVillage = '';
   String _permUnion = '';
@@ -84,7 +87,9 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
     final existing = widget.existing;
     if (existing != null) {
       _name = existing.name;
-      _phone = existing.phone;
+      final (country, national) = Phone.parse(existing.phone);
+      _phoneCountry = country;
+      _phone = country.code == 'BD' ? '0$national' : national;
       _currentAddress = existing.currentAddress;
       _permVillage = existing.permVillage;
       _permUnion = existing.permUnion;
@@ -100,17 +105,24 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
       if (savedGroup != null && _bloodGroups.contains(savedGroup)) {
         _bloodGroup = savedGroup;
       }
+      _phoneController.text = _phone;
       return;
     }
     // Start from the signed-in account's details.
     final auth = context.read<AuthProvider>();
     _name = auth.displayName;
-    if (auth.phone.isNotEmpty) _phone = Phone.toLocal(auth.phone);
+    if (auth.phone.isNotEmpty) {
+      final (country, national) = Phone.parse(auth.phone);
+      _phoneCountry = country;
+      _phone = country.code == 'BD' ? '0$national' : national;
+    }
+    _phoneController.text = _phone;
   }
 
   @override
   void dispose() {
     _scrollController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
 
@@ -336,20 +348,18 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
   Widget _buildPhoneField() {
     return Padding(
       padding: const EdgeInsets.only(bottom: 0),
-      child: _ModernTextField(
+      child: PhoneInputField(
+        country: _phoneCountry,
+        onCountryChanged: (value) => setState(() => _phoneCountry = value),
+        controller: _phoneController,
         label: 'Mobile Number',
-        hint: 'e.g. 01712345678',
-        icon: Icons.phone_rounded,
-        value: _phone,
-        onChanged: (value) => setState(() => _phone = value),
+        onChanged: (value) => _phone = value,
         validator: (value) {
           if (value == null || value.trim().isEmpty) {
             return 'Mobile number is required';
           }
-          return null;
+          return Phone.validateNational(_phoneCountry, value);
         },
-        onSaved: (value) => _phone = value!.trim(),
-        keyboardType: TextInputType.phone,
       ),
     );
   }
@@ -626,12 +636,13 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
       final permanentAddress = addressParts.isNotEmpty
           ? addressParts.join(', ')
           : (existing?.permanentAddress ?? '');
+      final savedPhone = Phone.storageString(_phoneCountry, _phone);
 
       if (existing != null) {
         final updated = Alumni(
           id: existing.id,
           name: _name,
-          phone: _phone,
+          phone: savedPhone,
           currentAddress: _currentAddress.trim(),
           permanentAddress: permanentAddress,
           permVillage: _permVillage.trim(),
@@ -656,7 +667,7 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
         final alumni = Alumni(
           id: '',
           name: _name,
-          phone: _phone,
+          phone: savedPhone,
           currentAddress: _currentAddress.trim(),
           permanentAddress: permanentAddress,
           permVillage: _permVillage.trim(),
