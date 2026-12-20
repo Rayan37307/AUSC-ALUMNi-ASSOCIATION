@@ -8,7 +8,9 @@ The repo already contains `vercel.json`. Vercel builds the Flutter web app
 1. Go to <https://vercel.com/new> and sign in with GitHub.
 2. Pick the `AUSC-ALUMNi-ASSOCIATION` repo.
 3. Framework preset: **Other** (keep it).
-4. Do not change the build settings. `vercel.json` sets them.
+4. Do not change the build settings. `vercel.json` sets them. The build
+   command is `sh scripts/vercel_build.sh` (scripts/vercel_build.sh). Vercel
+   rejects a `buildCommand` longer than 256 characters.
 
 ## 2. Add environment variables
 
