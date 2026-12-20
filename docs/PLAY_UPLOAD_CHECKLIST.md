@@ -1,5 +1,5 @@
 # Google Play Console — Production Upload Notes
-App: **AUSC Alumni** · Package: `com.ausc.alumni` · Prepared: 2026-10-07
+App: **AUSC Alumni** · Package: `com.ausc.alumni` · Updated: 2026-12-20 for release **1.0.3+7**
 
 ---
 
@@ -7,7 +7,7 @@ App: **AUSC Alumni** · Package: `com.ausc.alumni` · Prepared: 2026-10-07
 
 | Item | Value | Status |
 |---|---|---|
-| `pubspec.yaml` version | `1.0.0+4` | versionCode **4** |
+| `pubspec.yaml` version | `1.0.3+7` | versionCode **7** |
 | applicationId / namespace | `com.ausc.alumni` | OK |
 | `android:label` | `AUSC Alumni` | OK |
 | compileSdk / targetSdk | 36 / 36 | OK (Play requires 35+) |
@@ -15,15 +15,31 @@ App: **AUSC Alumni** · Package: `com.ausc.alumni` · Prepared: 2026-10-07
 | ABIs | armeabi-v7a, arm64-v8a, x86_64 | 64-bit present, OK |
 | R8 minify + shrink | enabled | OK |
 | Language split | disabled (ships all strings) | OK |
-| Release signing | `android/key.properties` → `upload-keystore.jks`, alias `upload` | OK, key valid to 2054 |
-| Built artifact | `build/app/outputs/bundle/release/app-release.aab` (61.2 MB, signed) | OK |
+| Release signing | `android/key.properties` → `upload-keystore.jks`, alias `upload` | **Not on this machine** — restore keystore + key.properties before building |
+| Built artifact | Old AAB **not** in `build/` (cleaned). Build a new 1.0.3+7 bundle | To build |
 | Permissions in manifest | `INTERNET` only | OK (no media perms — good for photo/video policy) |
 | `.env` in bundle | `SUPABASE_URL` + `SUPABASE_ANON_KEY` only | OK (anon key is public by design) |
 | CI build | `.github/workflows/release.yml` builds + uploads artifact on `v*` tags | Needs secrets configured |
 
 ---
 
-## 2. Blockers to fix before upload
+## 2. Status of earlier blockers
+
+- **B1 done** — version is now `1.0.3+7` (`versionCode` 7).
+- **B2 done** — Privacy policy: `https://rayan37307.github.io/AUSC-ALUMNi-ASSOCIATION/`
+  Account deletion: `https://rayan37307.github.io/AUSC-ALUMNi-ASSOCIATION/delete-account.html`
+- **B3 done** — both links are in `SettingsScreen`.
+- **B4 open** — check GitHub secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD`, `KEY_ALIAS`, `ENV_FILE`. Also back up `upload-keystore.jks` offline; it is not in the repo (correct) and not on this machine.
+
+## 2b. Required before this upload (1.0.3+7)
+
+1. **Restore signing files** — put `upload-keystore.jks` (repo root) and `android/key.properties` back, or set the GitHub secrets and push a `v1.0.3` tag.
+2. **Supabase reset setup** — run `supabase_recovery_codes.sql`, deploy the `recovery-code` Edge Function with **Verify JWT OFF** (see `docs/PASSWORD_RESET_RECOVERY_CODE.md`). The app needs this for "Forgot password?".
+3. **Rebuild** the AAB (command in section 3) and check signing with `jarsigner -verify`.
+4. **Test on a device** — sign up, sign out, sign in, reset password with the recovery code.
+5. **Play Console** — upload the new AAB, update the Data safety form (phone number is now required for sign-in), and add a test account for reviewers.
+
+## 2c. Old blockers (kept for history)
 
 ### B1. Bump `versionCode`
 Play rejects any upload whose `versionCode` is not strictly greater than the highest
@@ -88,9 +104,9 @@ Both are correct — don't unify them, the CI value is intentional.
 flutter clean
 flutter pub get
 flutter analyze                 # must be clean
-flutter build appbundle --release `
-  --build-number=5 `
-  --obfuscate `
+flutter build appbundle --release \
+  --build-number=7 \
+  --obfuscate \
   --split-debug-info=build/symbols
 ```
 
@@ -201,7 +217,19 @@ Check, in this order:
 
 ---
 
-## 8. Release notes (paste into the console)
+## 8. Release notes for 1.0.3 (paste into the console)
+
+```
+Sign-in is now required to use the app.
+
+• New sign-up with your mobile number and password
+• Forgot your password? Reset it with your recovery code
+• Get a new recovery code in Settings
+• Phone number picker now lists all 248 countries
+• Faster directory search and profile editing
+```
+
+## 8b. Release notes for the first release (1.0.x history)
 
 ```
 First release of the AUSC Alumni Association app.
