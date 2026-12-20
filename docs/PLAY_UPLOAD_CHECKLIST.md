@@ -1,6 +1,8 @@
 # Google Play Console — Production Upload Notes
 App: **AUSC Alumni** · Package: `com.ausc.alumni` · Updated: 2026-12-20 for release **1.0.3+7**
 
+Version history and upload log: `docs/RELEASE_LOG.md`.
+
 ---
 
 ## 1. Current build state (verified)
