@@ -17,6 +17,7 @@ App: **AUSC Alumni** · Package: `com.ausc.alumni` · Repo: `Rayan37307/AUSC-ALU
 | 1.0.1+5 | 5 | 2026-12-18 | `01f795a` | Photo upload, blood group, BD address, edit screen | Not checked on Play |
 | 1.0.2+6 | 6 | 2026-12-19 | `cca3384` | Better search, version text in Settings | Not checked on Play |
 | 1.0.3+7 | 7 | 2026-12-20 | `672c59b` | Sign-in gate, recovery-code reset, 248 countries | **Ready to build** |
+| 1.0.4+8 | 8 | 2026-12-24 | _TBD_ | Share message now includes the Google Play link | _TBD_ |
 
 Notes:
 - Play rejects a versionCode that is not higher than the last uploaded one.
@@ -25,7 +26,13 @@ Notes:
 
 ---
 
-## 2. What changed in 1.0.3+7
+## 2. What changed in 1.0.4+8
+
+- Settings: "Share the app" message now includes a link to the AUSC Alumni Association app on Google Play.
+
+---
+
+## 3. What changed in 1.0.3+7
 
 - The app needs sign-up or sign-in. All routes except `/login`, `/signup` and
   `/forgot-password` go to `/login`.
@@ -48,7 +55,7 @@ Commits in this release:
 
 ---
 
-## 3. Backend and database changes
+## 4. Backend and database changes
 
 | Date | Item | Where | Done? |
 |---|---|---|---|
@@ -61,7 +68,7 @@ Setup steps: `docs/PASSWORD_RESET_RECOVERY_CODE.md`.
 
 ---
 
-## 4. Play Console upload log
+## 5. Play Console upload log
 
 Add one row for each upload. Copy the text from the Play Console release page.
 
@@ -84,7 +91,7 @@ Checks before every upload:
 
 ---
 
-## 5. Web deploy log (Vercel)
+## 6. Web deploy log (Vercel)
 
 | Date | Commit | Change | Result |
 |---|---|---|---|
@@ -95,7 +102,7 @@ Setup steps: `docs/WEB_DEPLOY_VERCEL.md`.
 
 ---
 
-## 6. Template for the next release
+## 7. Template for the next release
 
 1. Copy the last row in section 1 and raise the number: `1.0.4+8`.
 2. Change `pubspec.yaml` version and `SettingsScreen.appVersion`.

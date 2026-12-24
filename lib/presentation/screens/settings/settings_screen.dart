@@ -17,7 +17,7 @@ import '../../providers/auth_provider.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  static const String appVersion = '1.0.3';
+  static const String appVersion = '1.0.4';
 
   Future<void> _refreshDirectory(BuildContext context) async {
     final provider = context.read<AlumniListProvider>();
@@ -195,7 +195,9 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: 'Invite your batchmates',
                   onTap: () => Share.share(
                     'Use the ${SchoolContent.associationName} app to stay in '
-                    'touch with batchmates from ${SchoolContent.schoolName}.',
+                    'touch with batchmates from ${SchoolContent.schoolName}.\n\n'
+                    '[AUSC Alumni Association – Apps on Google Play]'
+                    '(https://play.google.com/store/apps/details?id=com.ausc.alumni)',
                   ),
                 ),
                 const _Tile(
