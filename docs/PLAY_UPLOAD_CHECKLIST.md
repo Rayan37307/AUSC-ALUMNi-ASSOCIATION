@@ -231,6 +231,15 @@ Sign-in is now required to use the app.
 • Faster directory search and profile editing
 ```
 
+## 8c. Release notes for 1.0.4 (paste into the console)
+
+```
+1.0.4 (version 1.0.4+8)
+
+- Share the app message now includes the link to the AUSC Alumni Association app on Google Play
+- Version bumped to 1.0.4
+```
+
 ## 8b. Release notes for the first release (1.0.x history)
 
 ```
