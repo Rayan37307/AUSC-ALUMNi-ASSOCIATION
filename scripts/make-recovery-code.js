@@ -62,6 +62,8 @@ async function main() {
   console.log('-- Insert this into the Supabase SQL Editor (after supabase_recovery_codes.sql is run):');
   console.log(`INSERT INTO public.recovery_codes (user_id, salt, hash, attempts, locked_until, created_at, updated_at)`);
   console.log(`VALUES ('${userId}', '${salt}', '${hash}', 0, NULL, NOW(), NOW())`);
+  console.log('ON CONFLICT (user_id) DO UPDATE');
+  console.log('  SET salt = EXCLUDED.salt, hash = EXCLUDED.hash, attempts = 0, locked_until = NULL, updated_at = NOW();');
   console.log('-- Recovery code for this account (give to the user):');
   console.log(code);
 }
