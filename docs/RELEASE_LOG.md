@@ -19,6 +19,7 @@ App: **AUSC Alumni** · Package: `com.ausc.alumni` · Repo: `Rayan37307/AUSC-ALU
 | 1.0.3+7 | 7 | 2026-12-20 | `672c59b` | Sign-in gate, recovery-code reset, 248 countries | **Ready to build** |
 | 1.0.4+8 | 8 | 2026-12-24 | _TBD_ | Share message now includes the Google Play link | _TBD_ |
 | 1.0.5+9 | 9 | 2026-12-26 | _TBD_ | Highest exam (SSC/HSC) + group, required Currently Doing, developer credit | _TBD_ |
+| 1.0.6+10 | 10 | 2026-12-26 | _TBD_ | Version gate: block builds below 1.0.6 with update screen | _TBD_ |
 
 Notes:
 - Play rejects a versionCode that is not higher than the last uploaded one.
@@ -27,7 +28,29 @@ Notes:
 
 ---
 
-## 2. What changed in 1.0.5+9
+## 2. What changed in 1.0.6+10
+
+
+
+- Version gate: on startup the app checks the `app_version` table and shows a
+
+  blocking "Update required" screen (Google Play button) when the installed
+
+  build is below the minimum versionCode. Default minimum is 10 (1.0.6); raise
+
+  it in the SQL Editor only after the new build is live. The gate is soft:
+
+  the backend keeps serving old builds, so a patched build still works.
+
+- DB: new `public.app_version` table (see `supabase_app_version.sql`).
+
+
+
+---
+
+
+
+## 3. What changed in 1.0.5+9
 
 
 
@@ -55,13 +78,13 @@ Notes:
 
 
 
-## 3. What changed in 1.0.4+8
+## 4. What changed in 1.0.4+8
 
 - Settings: "Share the app" message now includes a link to the AUSC Alumni Association app on Google Play.
 
 ---
 
-## 4. What changed in 1.0.3+7
+## 5. What changed in 1.0.3+7
 
 - The app needs sign-up or sign-in. All routes except `/login`, `/signup` and
   `/forgot-password` go to `/login`.
@@ -84,7 +107,7 @@ Commits in this release:
 
 ---
 
-## 5. Backend and database changes
+## 6. Backend and database changes
 
 | Date | Item | Where | Done? |
 |---|---|---|---|
@@ -97,7 +120,7 @@ Setup steps: `docs/PASSWORD_RESET_RECOVERY_CODE.md`.
 
 ---
 
-## 6. Play Console upload log
+## 7. Play Console upload log
 
 Add one row for each upload. Copy the text from the Play Console release page.
 
@@ -120,7 +143,7 @@ Checks before every upload:
 
 ---
 
-## 7. Web deploy log (Vercel)
+## 8. Web deploy log (Vercel)
 
 | Date | Commit | Change | Result |
 |---|---|---|---|
@@ -131,12 +154,12 @@ Setup steps: `docs/WEB_DEPLOY_VERCEL.md`.
 
 ---
 
-## 8. Template for the next release
+## 9. Template for the next release
 
-1. Copy the last row in section 1 and raise the number: `1.0.5+9`.
+1. Copy the last row in section 1 and raise the number: `1.0.6+10`.
 2. Change `pubspec.yaml` version and `SettingsScreen.appVersion`.
 3. Add a "What changed" section here.
 4. Run the checks in section 4.
 5. Commit, push, build, upload.
 6. Fill in the Play Console upload log row and the **Status** in section 1.
-7. Push tag `v1.0.5`.
+7. Push tag `v1.0.6`.

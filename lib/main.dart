@@ -15,6 +15,8 @@ import 'presentation/providers/alumni_list_provider.dart';
 import 'presentation/providers/alumni_detail_provider.dart';
 import 'presentation/providers/auth_provider.dart';
 import 'presentation/providers/teachers_provider.dart';
+import 'data/services/version_gate_service.dart';
+import 'presentation/screens/update_required/update_required_screen.dart';
 
 
 void main() async {
@@ -37,6 +39,12 @@ void main() async {
   // Created once so the router and the widget tree share the same session.
   final auth = AuthProvider();
   final router = createRouter(auth);
+
+  // Gate old builds before the first frame. A failed check never blocks:
+  // the service falls back to its baked-in minimum.
+  if (_supabaseInitialized) {
+    await VersionGateService.instance.check();
+  }
 
   runApp(MyApp(
     prefs: prefs,
@@ -123,6 +131,15 @@ class MyApp extends StatelessWidget {
             ),
           ),
         ),
+      );
+    }
+
+    if (VersionGateService.instance.blocked) {
+      return MaterialApp(
+        title: 'AUSC Alumni Association',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.darkTheme,
+        home: const UpdateRequiredScreen(),
       );
     }
 

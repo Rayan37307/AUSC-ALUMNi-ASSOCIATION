@@ -17,7 +17,7 @@ import '../../providers/auth_provider.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  static const String appVersion = '1.0.5';
+  static const String appVersion = '1.0.6';
 
   Future<void> _refreshDirectory(BuildContext context) async {
     final provider = context.read<AlumniListProvider>();

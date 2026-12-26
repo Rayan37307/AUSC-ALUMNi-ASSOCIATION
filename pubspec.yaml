@@ -1,7 +1,7 @@
 name: ausc
 description: "AUSC Alumni Association App - A Flutter application for managing alumni data"
 publish_to: 'none'
-version: 1.0.5+9
+version: 1.0.6+10
 
 environment:
   sdk: ^3.11.3
@@ -43,6 +43,7 @@ dependencies:
   url_launcher: ^6.2.1
   share_plus: ^7.2.1
   http: ^1.6.0
+  package_info_plus: ^8.0.0
 
 dev_dependencies:
   flutter_test:
