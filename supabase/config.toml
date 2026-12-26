@@ -1,0 +1,6 @@
+# Deploy with: supabase functions deploy recovery-code
+# Verify JWT is off on purpose: the app calls this function before sign-in
+# (reset flow) and with a plain anon key (create flow). Auth is checked
+# inside the function code instead.
+[functions.recovery-code]
+verify_jwt = false

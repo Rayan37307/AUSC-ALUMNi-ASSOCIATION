@@ -60,7 +60,7 @@ Commits in this release:
 | Date | Item | Where | Done? |
 |---|---|---|---|
 | 2026-12-20 | `recovery_codes` table + RLS | `supabase_recovery_codes.sql` | No — run it in Supabase SQL Editor |
-| 2026-12-20 | Edge Function `recovery-code` (Verify JWT **OFF**) | `supabase/functions/recovery-code/index.ts` | No — deploy via Dashboard |
+| 2026-12-20 | Edge Function `recovery-code` (Verify JWT **OFF**) | `supabase/functions/recovery-code/index.ts` | No — not deployed yet (gateway 404). Deploy via Dashboard |
 | 2026-12-19 | Alumni ownership rules | `supabase_alumni_ownership.sql` | Earlier |
 | — | Admin table | `supabase_admins.sql` | Earlier |
 
