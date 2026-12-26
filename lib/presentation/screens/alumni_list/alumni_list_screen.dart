@@ -311,12 +311,8 @@ class _AlumniCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 TagChip(
-                  label: alumni.examLevel.isNotEmpty
-                      ? '${alumni.examLevel} ${alumni.batchYear}'
-                            .trim() +
-                            (alumni.group.isNotEmpty
-                                ? ' · ${alumni.group}'
-                                : '')
+                  label: alumni.group.isNotEmpty
+                      ? '${alumni.group} · ${alumni.batchYear}'
                       : 'Batch ${alumni.batchYear}',
                 ),
                 const SizedBox(height: 6),

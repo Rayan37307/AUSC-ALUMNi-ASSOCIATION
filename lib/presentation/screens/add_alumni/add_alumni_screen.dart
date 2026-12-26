@@ -31,7 +31,6 @@ class AddAlumniScreen extends StatefulWidget {
 }
 
 class _AddAlumniScreenState extends State<AddAlumniScreen> {
-  static const List<String> _examLevels = ['SSC', 'HSC'];
   static const List<String> _groups = ['Science', 'Business Studies', 'Humanities'];
 
   static const List<String> _bloodGroups = [
@@ -65,12 +64,10 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
   String _permDistrict = '';
   String _position = '';
   String _currentlyDoing = '';
-  String _examLevel = '';
   String _group = '';
   String _batchYear = DateTime.now().year.toString();
   String? _bloodGroup;
   bool _bloodGroupError = false;
-  bool _examLevelError = false;
   bool _groupError = false;
 
   Uint8List? _pickedBytes;
@@ -104,9 +101,6 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
       _permDistrict = existing.permDistrict;
       _position = existing.position;
       _currentlyDoing = existing.currentlyDoing;
-      _examLevel = _examLevels.contains(existing.examLevel)
-          ? existing.examLevel
-          : '';
       _group = _groups.contains(existing.group) ? existing.group : '';
       // The year picker only handles plain years; keep the default otherwise.
       if (int.tryParse(existing.batchYear) != null) {
@@ -483,35 +477,27 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
               const Icon(Icons.school_rounded, color: AppColors.primary, size: 20),
               const SizedBox(width: 8),
               Text(
-                'Highest Exam *',
+                'Group *',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
-            'Tap SSC if you only passed SSC, HSC if you passed both. '
-            'The year below is that exam year.',
+            'Choose your group. The year below is your batch year.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
-          row('Highest Exam', _examLevels, _examLevel, (value) {
-            setState(() {
-              _examLevel = value;
-              _examLevelError = false;
-            });
-          }),
-          const SizedBox(height: 14),
           row('Group', _groups, _group, (value) {
             setState(() {
               _group = value;
               _groupError = false;
             });
           }),
-          if (_examLevelError || _groupError) ...[
+          if (_groupError) ...[
             const SizedBox(height: 8),
             const Text(
-              'Please choose your highest exam and group.',
+              'Please choose your group.',
               style: TextStyle(color: AppColors.error, fontSize: 12.5),
             ),
           ],
@@ -537,7 +523,7 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Exam Year',
+                  'Batch Year',
                   style: Theme.of(
                     context,
                   ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
@@ -682,11 +668,10 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
   Future<void> _submitForm() async {
     FocusScope.of(context).unfocus();
     final formOk = _formKey.currentState!.validate();
-    final educationMissing = _examLevel.isEmpty || _group.isEmpty;
+    final educationMissing = _group.isEmpty;
     if (!formOk || _bloodGroup == null || educationMissing) {
       setState(() {
         _bloodGroupError = _bloodGroup == null;
-        _examLevelError = _examLevel.isEmpty;
         _groupError = _group.isEmpty;
       });
       ScaffoldMessenger.of(context).showSnackBar(
@@ -695,7 +680,7 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
             _bloodGroup == null
                 ? 'Please choose your blood group'
                 : educationMissing
-                    ? 'Please choose your highest exam and group'
+                    ? 'Please choose your group'
                     : 'Please fill in all required fields',
           ),
           backgroundColor: AppColors.error,
@@ -757,7 +742,6 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
           permDistrict: _permDistrict.trim(),
           position: _position.trim(),
           currentlyDoing: _currentlyDoing.trim(),
-          examLevel: _examLevel,
           group: _group,
           batchYear: _batchYear,
           bloodGroup: _bloodGroup,
@@ -784,7 +768,6 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
           permDistrict: _permDistrict.trim(),
           position: _position.trim(),
           currentlyDoing: _currentlyDoing.trim(),
-          examLevel: _examLevel,
           group: _group,
           batchYear: _batchYear,
           bloodGroup: _bloodGroup,

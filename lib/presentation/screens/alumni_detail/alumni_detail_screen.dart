@@ -245,12 +245,8 @@ Shared from AUSC Alumni App
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              alumni.examLevel.isNotEmpty
-                                  ? '${alumni.examLevel} ${alumni.batchYear}'
-                                        .trim() +
-                                        (alumni.group.isNotEmpty
-                                            ? ' · ${alumni.group}'
-                                            : '')
+                              alumni.group.isNotEmpty
+                                  ? '${alumni.group} · ${alumni.batchYear}'
                                   : 'Batch ${alumni.batchYear}',
                               style: const TextStyle(
                                 color: Colors.white,
@@ -328,20 +324,13 @@ Shared from AUSC Alumni App
               ),
               const SizedBox(height: 20),
             ],
-            if (alumni.examLevel.isNotEmpty ||
-                alumni.group.isNotEmpty ||
+            if (alumni.group.isNotEmpty ||
                 alumni.batchYear.isNotEmpty) ...[
               _buildSection(
                 title: 'Education',
                 icon: Icons.school_rounded,
                 delay: 150,
                 children: [
-                  if (alumni.examLevel.isNotEmpty)
-                    InfoTile(
-                      label: 'Highest Exam',
-                      value: alumni.examLevel,
-                      icon: Icons.school_rounded,
-                    ),
                   if (alumni.group.isNotEmpty)
                     InfoTile(
                       label: 'Group',
@@ -350,7 +339,7 @@ Shared from AUSC Alumni App
                     ),
                   if (alumni.batchYear.isNotEmpty)
                     InfoTile(
-                      label: 'Exam Year',
+                      label: 'Batch Year',
                       value: alumni.batchYear,
                       icon: Icons.calendar_today_rounded,
                     ),

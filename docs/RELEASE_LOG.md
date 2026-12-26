@@ -18,7 +18,7 @@ App: **AUSC Alumni** · Package: `com.ausc.alumni` · Repo: `Rayan37307/AUSC-ALU
 | 1.0.2+6 | 6 | 2026-12-19 | `cca3384` | Better search, version text in Settings | Not checked on Play |
 | 1.0.3+7 | 7 | 2026-12-20 | `672c59b` | Sign-in gate, recovery-code reset, 248 countries | **Ready to build** |
 | 1.0.4+8 | 8 | 2026-12-24 | _TBD_ | Share message now includes the Google Play link | _TBD_ |
-| 1.0.5+9 | 9 | 2026-12-26 | _TBD_ | Highest exam (SSC/HSC) + group, required Currently Doing, developer credit | _TBD_ |
+| 1.0.5+9 | 9 | 2026-12-26 | _TBD_ | Group (SSC/HSC level added then removed in 1.0.6), required Currently Doing, developer credit | _TBD_ |
 | 1.0.6+10 | 10 | 2026-12-26 | _TBD_ | Version gate: block builds below 1.0.6 with update screen | _TBD_ |
 
 Notes:
@@ -54,23 +54,18 @@ Notes:
 
 
 
-- Add form: "Highest Exam" (SSC or HSC) and Group (Science / Business Studies /
-
-  Humanities) before the year; the year now means the exam year.
+- Add form: Group (Science / Business Studies / Humanities) before the year.
 
 - "Currently Doing" is required on the add/edit form.
 
-- Detail, list and home cards show "SSC 2009 · Science" style chips; search
-
-  matches exam level and group.
+- Detail, list and home cards show "Science · 2009" style chips; search
+  matches group.
 
 - Settings > About: "About developer" tile crediting Tasin Bin Tareq / TZS Pixels,
 
   linking to tzspixels.com.
 
-- DB: new `alumni.exam_level` and `alumni.group` columns (see
-
-  `supabase_alumni_education.sql`).
+- DB: new `alumni.group` column (see `supabase_alumni_education.sql`).
 
 
 

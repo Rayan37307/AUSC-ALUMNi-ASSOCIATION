@@ -442,10 +442,8 @@ class _MemberCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             TagChip(
-              label: alumni.examLevel.isNotEmpty
-                  ? '${alumni.examLevel} ${alumni.batchYear}'
-                        .trim() +
-                        (alumni.group.isNotEmpty ? ' · ${alumni.group}' : '')
+              label: alumni.group.isNotEmpty
+                  ? '${alumni.group} · ${alumni.batchYear}'
                   : 'Batch ${alumni.batchYear}',
             ),
           ],
