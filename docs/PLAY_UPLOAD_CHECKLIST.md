@@ -245,12 +245,22 @@ Sign-in is now required to use the app.
 ```
 1.0.5 (version 1.0.5+9)
 
-• Pick your highest exam (SSC or HSC) and group (Science, Business Studies or Humanities)
-• The year you choose now means your exam year
-• Profiles show SSC / HSC with the year and group
-• Currently Doing is now required when you add or edit your profile
-• Search now matches exam level and group too
+• Pick your group: Science, Business Studies or Humanities
+• Profiles show your group and batch year
+• Currently Doing is required when you add or edit your profile
+• Search now matches group too
 • Settings now credits the developer, Tasin Bin Tareq (TZS Pixels)
+```
+
+## 8e. Release notes for 1.0.6 (paste into the console)
+
+```
+1.0.6 (version 1.0.6+10)
+
+• Group on your profile: Science, Business Studies or Humanities
+• Profiles show your group and batch year (e.g. Science · 2009)
+• Currently Doing is now required when you add or edit your profile
+• Older versions of the app will ask you to update before you can use them
 ```
 
 ## 8b. Release notes for the first release (1.0.x history)

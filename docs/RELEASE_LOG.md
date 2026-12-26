@@ -18,8 +18,8 @@ App: **AUSC Alumni** · Package: `com.ausc.alumni` · Repo: `Rayan37307/AUSC-ALU
 | 1.0.2+6 | 6 | 2026-12-19 | `cca3384` | Better search, version text in Settings | Not checked on Play |
 | 1.0.3+7 | 7 | 2026-12-20 | `672c59b` | Sign-in gate, recovery-code reset, 248 countries | **Ready to build** |
 | 1.0.4+8 | 8 | 2026-12-24 | _TBD_ | Share message now includes the Google Play link | _TBD_ |
-| 1.0.5+9 | 9 | 2026-12-26 | _TBD_ | Group (SSC/HSC level added then removed in 1.0.6), required Currently Doing, developer credit | _TBD_ |
-| 1.0.6+10 | 10 | 2026-12-26 | _TBD_ | Version gate: block builds below 1.0.6 with update screen | _TBD_ |
+| 1.0.5+9 | 9 | 2026-12-26 | _TBD_ | Group, required Currently Doing, developer credit | _TBD_ |
+| 1.0.6+10 | 10 | 2026-12-26 | _TBD_ | Group field, version gate blocking builds below 1.0.6 | _TBD_ |
 
 Notes:
 - Play rejects a versionCode that is not higher than the last uploaded one.
@@ -31,6 +31,10 @@ Notes:
 ## 2. What changed in 1.0.6+10
 
 
+
+- Group (Science / Business Studies / Humanities) on the add/edit form, before
+  the batch year. Profiles show "Science · 2009" style labels; search matches
+  group. (An earlier SSC/HSC level picker was dropped before release.)
 
 - Version gate: on startup the app checks the `app_version` table and shows a
 
