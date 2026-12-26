@@ -26,10 +26,13 @@ function generateCode() {
   for (const b of bytes) raw += ALPHABET[b & 31];
   return `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`;
 }
+function normalizeCode(code) {
+  return (code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
 async function hashCode(code, saltHex) {
   const key = await crypto.subtle.importKey(
     'raw',
-    new TextEncoder().encode(code),
+    new TextEncoder().encode(normalizeCode(code)),
     'PBKDF2',
     false,
     ['deriveBits'],
