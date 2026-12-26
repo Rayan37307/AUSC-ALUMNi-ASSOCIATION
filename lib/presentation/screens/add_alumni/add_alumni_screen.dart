@@ -31,6 +31,9 @@ class AddAlumniScreen extends StatefulWidget {
 }
 
 class _AddAlumniScreenState extends State<AddAlumniScreen> {
+  static const List<String> _examLevels = ['SSC', 'HSC'];
+  static const List<String> _groups = ['Science', 'Business Studies', 'Humanities'];
+
   static const List<String> _bloodGroups = [
     'A+',
     'A-',
@@ -62,9 +65,13 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
   String _permDistrict = '';
   String _position = '';
   String _currentlyDoing = '';
+  String _examLevel = '';
+  String _group = '';
   String _batchYear = DateTime.now().year.toString();
   String? _bloodGroup;
   bool _bloodGroupError = false;
+  bool _examLevelError = false;
+  bool _groupError = false;
 
   Uint8List? _pickedBytes;
   String _photoExtension = 'jpg';
@@ -97,6 +104,10 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
       _permDistrict = existing.permDistrict;
       _position = existing.position;
       _currentlyDoing = existing.currentlyDoing;
+      _examLevel = _examLevels.contains(existing.examLevel)
+          ? existing.examLevel
+          : '';
+      _group = _groups.contains(existing.group) ? existing.group : '';
       // The year picker only handles plain years; keep the default otherwise.
       if (int.tryParse(existing.batchYear) != null) {
         _batchYear = existing.batchYear;
@@ -204,6 +215,8 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
                   _buildPhoneField(),
                   const SizedBox(height: 24),
                   _buildBloodGroupField(),
+                  const SizedBox(height: 24),
+                  _buildEducationFields(),
                   const SizedBox(height: 24),
                   _buildBatchYearSelector(),
                   const SizedBox(height: 24),
@@ -429,6 +442,84 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
     );
   }
 
+  Widget _buildEducationFields() {
+    Widget row(String label, List<String> options, String selected, void Function(String) onPicked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final option in options)
+                ChoiceChip(
+                  label: Text(option),
+                  selected: selected == option,
+                  labelStyle: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: selected == option ? Colors.white : Theme.of(context).colorScheme.onSurface,
+                  ),
+                  selectedColor: AppColors.primary,
+                  onSelected: (_) {
+                    HapticFeedback.selectionClick();
+                    onPicked(option);
+                  },
+                ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.school_rounded, color: AppColors.primary, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                'Highest Exam *',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Tap SSC if you only passed SSC, HSC if you passed both. '
+            'The year below is that exam year.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          row('Highest Exam', _examLevels, _examLevel, (value) {
+            setState(() {
+              _examLevel = value;
+              _examLevelError = false;
+            });
+          }),
+          const SizedBox(height: 14),
+          row('Group', _groups, _group, (value) {
+            setState(() {
+              _group = value;
+              _groupError = false;
+            });
+          }),
+          if (_examLevelError || _groupError) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Please choose your highest exam and group.',
+              style: TextStyle(color: AppColors.error, fontSize: 12.5),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildBatchYearSelector() {
     return GlassCard(
       padding: const EdgeInsets.all(4),
@@ -446,7 +537,7 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Batch Year',
+                  'Exam Year',
                   style: Theme.of(
                     context,
                   ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
@@ -537,8 +628,14 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
         ),
         const SizedBox(height: 12),
         _buildTextField(
-          label: 'Currently Doing',
+          label: 'Currently Doing *',
           hint: 'Describe what you are currently doing',
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'Currently Doing is required';
+            }
+            return null;
+          },
           icon: Icons.description_rounded,
           value: _currentlyDoing,
           onChanged: (value) => setState(() => _currentlyDoing = value),
@@ -558,6 +655,7 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
     TextInputType? keyboardType,
     TextCapitalization textCapitalization = TextCapitalization.none,
     int maxLines = 1,
+    String? Function(String?)? validator,
   }) {
     return _ModernTextField(
       label: label,
@@ -568,6 +666,7 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
       keyboardType: keyboardType,
       textCapitalization: textCapitalization,
       maxLines: maxLines,
+      validator: validator,
     );
   }
 
@@ -583,14 +682,21 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
   Future<void> _submitForm() async {
     FocusScope.of(context).unfocus();
     final formOk = _formKey.currentState!.validate();
-    if (!formOk || _bloodGroup == null) {
-      setState(() => _bloodGroupError = _bloodGroup == null);
+    final educationMissing = _examLevel.isEmpty || _group.isEmpty;
+    if (!formOk || _bloodGroup == null || educationMissing) {
+      setState(() {
+        _bloodGroupError = _bloodGroup == null;
+        _examLevelError = _examLevel.isEmpty;
+        _groupError = _group.isEmpty;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             _bloodGroup == null
                 ? 'Please choose your blood group'
-                : 'Please fill in all required fields',
+                : educationMissing
+                    ? 'Please choose your highest exam and group'
+                    : 'Please fill in all required fields',
           ),
           backgroundColor: AppColors.error,
         ),
@@ -651,6 +757,8 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
           permDistrict: _permDistrict.trim(),
           position: _position.trim(),
           currentlyDoing: _currentlyDoing.trim(),
+          examLevel: _examLevel,
+          group: _group,
           batchYear: _batchYear,
           bloodGroup: _bloodGroup,
           photoUrl: newPhotoUrl,
@@ -676,6 +784,8 @@ class _AddAlumniScreenState extends State<AddAlumniScreen> {
           permDistrict: _permDistrict.trim(),
           position: _position.trim(),
           currentlyDoing: _currentlyDoing.trim(),
+          examLevel: _examLevel,
+          group: _group,
           batchYear: _batchYear,
           bloodGroup: _bloodGroup,
           photoUrl: newPhotoUrl,

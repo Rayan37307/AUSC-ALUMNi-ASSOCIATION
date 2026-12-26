@@ -441,7 +441,13 @@ class _MemberCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 8),
-            TagChip(label: 'Batch ${alumni.batchYear}'),
+            TagChip(
+              label: alumni.examLevel.isNotEmpty
+                  ? '${alumni.examLevel} ${alumni.batchYear}'
+                        .trim() +
+                        (alumni.group.isNotEmpty ? ' · ${alumni.group}' : '')
+                  : 'Batch ${alumni.batchYear}',
+            ),
           ],
         ),
       ),

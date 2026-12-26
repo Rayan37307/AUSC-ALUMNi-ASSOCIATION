@@ -34,6 +34,8 @@ ALTER TABLE alumni ADD COLUMN IF NOT EXISTS perm_village TEXT DEFAULT '';  -- NE
 ALTER TABLE alumni ADD COLUMN IF NOT EXISTS perm_union TEXT DEFAULT '';
 ALTER TABLE alumni ADD COLUMN IF NOT EXISTS perm_upazila TEXT DEFAULT '';
 ALTER TABLE alumni ADD COLUMN IF NOT EXISTS perm_district TEXT DEFAULT '';
+ALTER TABLE alumni ADD COLUMN IF NOT EXISTS exam_level TEXT DEFAULT '';  -- SSC or HSC
+ALTER TABLE alumni ADD COLUMN IF NOT EXISTS "group" TEXT DEFAULT '';  -- Science / Business Studies / Humanities
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.columns

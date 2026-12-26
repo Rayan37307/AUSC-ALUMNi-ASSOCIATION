@@ -245,7 +245,13 @@ Shared from AUSC Alumni App
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              'Batch ${alumni.batchYear}',
+                              alumni.examLevel.isNotEmpty
+                                  ? '${alumni.examLevel} ${alumni.batchYear}'
+                                        .trim() +
+                                        (alumni.group.isNotEmpty
+                                            ? ' · ${alumni.group}'
+                                            : '')
+                                  : 'Batch ${alumni.batchYear}',
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 14,
@@ -317,6 +323,36 @@ Shared from AUSC Alumni App
                       label: 'Permanent Address',
                       value: alumni.permanentAddress,
                       icon: Icons.home_rounded,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 20),
+            ],
+            if (alumni.examLevel.isNotEmpty ||
+                alumni.group.isNotEmpty ||
+                alumni.batchYear.isNotEmpty) ...[
+              _buildSection(
+                title: 'Education',
+                icon: Icons.school_rounded,
+                delay: 150,
+                children: [
+                  if (alumni.examLevel.isNotEmpty)
+                    InfoTile(
+                      label: 'Highest Exam',
+                      value: alumni.examLevel,
+                      icon: Icons.school_rounded,
+                    ),
+                  if (alumni.group.isNotEmpty)
+                    InfoTile(
+                      label: 'Group',
+                      value: alumni.group,
+                      icon: Icons.category_rounded,
+                    ),
+                  if (alumni.batchYear.isNotEmpty)
+                    InfoTile(
+                      label: 'Exam Year',
+                      value: alumni.batchYear,
+                      icon: Icons.calendar_today_rounded,
                     ),
                 ],
               ),

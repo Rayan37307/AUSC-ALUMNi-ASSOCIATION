@@ -44,6 +44,12 @@ class SchoolContent {
   static const String eiin = '110260';
   static const String phone = '01309110260';
   static const String email = 'info.ausc@gmail.com';
+
+  // Developer / agency credit, shown in Settings > About developer.
+  static const String developerAgency = 'TZS Pixels';
+  static const String developerAgencyTagline = 'Commerce Growth Partner';
+  static const String developerAgencyWebsite = 'https://www.tzspixels.com/';
+  static const String developerName = 'Tasin Bin Tareq';
   static const String website = 'https://ausc.edu.bd';
 
   /// The principal's message as published on ausc.edu.bd.

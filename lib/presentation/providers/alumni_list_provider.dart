@@ -108,6 +108,8 @@ class AlumniListProvider with ChangeNotifier {
           alumni.currentAddress.toLowerCase().contains(queryLower) ||
           alumni.permanentAddress.toLowerCase().contains(queryLower) ||
           alumni.batchYear.toLowerCase().contains(queryLower) ||
+          alumni.examLevel.toLowerCase().contains(queryLower) ||
+          alumni.group.toLowerCase().contains(queryLower) ||
           (alumni.bloodGroup ?? '').toLowerCase().contains(queryLower) ||
           (queryDigits.length >= 3 && phoneDigits.contains(queryDigits));
     }).toList();

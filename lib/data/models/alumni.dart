@@ -14,6 +14,10 @@ class Alumni {
 
   final String currentlyDoing;
   final String batchYear;
+  /// Highest exam passed: 'SSC' or 'HSC'. Empty for older records.
+  final String examLevel;
+  /// Exam group: 'Science', 'Business Studies' or 'Humanities'.
+  final String group;
   final String position;
   final String? bloodGroup;
   /// Public URL of the profile photo in the `avatars` storage bucket.
@@ -36,6 +40,8 @@ class Alumni {
     this.permUpazila = '',
     this.permDistrict = '',
     this.currentlyDoing = '',
+    this.examLevel = '',
+    this.group = '',
     required this.batchYear,
     this.position = '',
     this.bloodGroup,
@@ -66,6 +72,8 @@ class Alumni {
       permUpazila: _text(data['perm_upazila']),
       permDistrict: _text(data['perm_district']),
       currentlyDoing: data['currently_doing'] ?? '',
+      examLevel: _text(data['exam_level']),
+      group: _text(data['group']),
       batchYear: data['batch_year'] ?? '',
       position: data['position'] ?? '',
       bloodGroup: _nonEmpty(data['blood_group']),
@@ -94,6 +102,8 @@ class Alumni {
       'perm_upazila': permUpazila,
       'perm_district': permDistrict,
       'currently_doing': currentlyDoing,
+      'exam_level': examLevel,
+      'group': group,
       'batch_year': batchYear,
       'position': position,
       'blood_group': bloodGroup,
@@ -117,6 +127,8 @@ class Alumni {
       'perm_upazila': permUpazila,
       'perm_district': permDistrict,
       'currently_doing': currentlyDoing,
+      'exam_level': examLevel,
+      'group': group,
       'batch_year': batchYear,
       'position': position,
       'blood_group': bloodGroup,
@@ -137,6 +149,8 @@ class Alumni {
     String? permUpazila,
     String? permDistrict,
     String? currentlyDoing,
+    String? examLevel,
+    String? group,
     String? batchYear,
     String? position,
     String? bloodGroup,
@@ -156,6 +170,8 @@ class Alumni {
       permUpazila: permUpazila ?? this.permUpazila,
       permDistrict: permDistrict ?? this.permDistrict,
       currentlyDoing: currentlyDoing ?? this.currentlyDoing,
+      examLevel: examLevel ?? this.examLevel,
+      group: group ?? this.group,
       batchYear: batchYear ?? this.batchYear,
       position: position ?? this.position,
       bloodGroup: bloodGroup ?? this.bloodGroup,
@@ -179,6 +195,8 @@ class Alumni {
       'permUpazila': permUpazila,
       'permDistrict': permDistrict,
       'currentlyDoing': currentlyDoing,
+      'examLevel': examLevel,
+      'group': group,
       'batchYear': batchYear,
       'position': position,
       'bloodGroup': bloodGroup,
@@ -202,6 +220,8 @@ class Alumni {
       permUpazila: _text(json['permUpazila']),
       permDistrict: _text(json['permDistrict']),
       currentlyDoing: json['currentlyDoing'] ?? '',
+      examLevel: _text(json['examLevel']),
+      group: _text(json['group']),
       batchYear: json['batchYear'] ?? '',
       position: json['position'] ?? '',
       bloodGroup: _nonEmpty(json['bloodGroup']),
